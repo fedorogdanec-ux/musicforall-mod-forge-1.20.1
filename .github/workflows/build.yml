@@ -19,9 +19,9 @@ jobs:
       - name: Extract project
         run: |
           echo "=== ZIP FILE ==="
-          ls -lh musicforall_sources_v3.zip
-          sha256sum musicforall_sources_v3.zip
-          unzip -q musicforall_sources_v3.zip -d extracted
+          ls -lh musicforall_sources_v4.zip
+          sha256sum musicforall_sources_v4.zip
+          unzip -q musicforall_sources_v4.zip -d extracted
           echo "=== MFA SCREEN SOURCE ==="
           find extracted -name MfaScreen.java -exec grep -nE 'class MfaList|class Entry|updateNarration' {} \;
 
