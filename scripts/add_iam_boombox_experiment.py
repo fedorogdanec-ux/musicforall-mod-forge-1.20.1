@@ -4,7 +4,8 @@ base = Path("extracted/mfa_work/src/main/java/dev/arkadievka/musicforall")
 pm = base / "server/PlaybackManager.java"
 s = pm.read_text(encoding="utf-8")
 if "onBoomboxTestRequest" not in s:
-    s = s.replace("import dev.felnull.imp.music.resource.MusicSource;", """import dev.felnull.imp.music.resource.MusicSource;
+    s = s.replace("import dev.felnull.imp.music.resource.MusicSource;
+import dev.felnull.imp.music.resource.ImageInfo;", """import dev.felnull.imp.music.resource.MusicSource;
 import dev.felnull.imp.music.resource.Music;
 import dev.felnull.imp.block.BoomboxData;
 import dev.felnull.imp.block.IMPBlocks;
@@ -32,7 +33,7 @@ import net.minecraft.world.item.ItemStack;""")
 
             MusicSource source = new MusicSource("http", MfaHttpServer.urlFor(entry.uuid), entry.durationMs);
             Music music = new Music(UUID.randomUUID(), entry.name, "Music For All", source,
-                    null, p.getUUID(), System.currentTimeMillis());
+                    ImageInfo.EMPTY, p.getUUID(), System.currentTimeMillis());
 
             ItemStack cassette = new ItemStack(IMPItems.CASSETTE_TAPE.get());
             CassetteTapeItem.setMusic(cassette, music);
