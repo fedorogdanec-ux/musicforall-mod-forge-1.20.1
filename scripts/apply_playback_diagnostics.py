@@ -127,3 +127,17 @@ public final class MfaDiagnostics {
 }
 ''', encoding="utf-8")
 print("diagnostic patch applied")
+
+readme = Path("extracted/mfa_work/README.md")
+if readme.exists():
+    text = readme.read_text(encoding="utf-8")
+    note = """\n\n## Playback diagnostics test\n\nThe separate `mfa-playback-diagnostics` test build is based on the v11 source archive and adds the server command `/mfa status`. It reports IAM ring presence and the server-side per-player states (WAIT, READY, MIDDLE_LOAD, PLAYING, FAILED). The PLAYING state confirms IAM's client response, not audible output. This diagnostic build does not replace the v11 baseline.\n"""
+    if "## Playback diagnostics test" not in text:
+        readme.write_text(text + note, encoding="utf-8")
+
+status = Path("extracted/mfa_work/BUILD_STATUS.md")
+if status.exists():
+    text = status.read_text(encoding="utf-8")
+    note = """\n\n## Playback diagnostics test\n\nA separate CI build from the v11 source archive adds `/mfa status` to inspect IAM ring state and per-player response queues. PLAYING means the IAM client reported playback state; it does not prove that sound was audible. The baseline v11 source remains unchanged.\n"""
+    if "## Playback diagnostics test" not in text:
+        status.write_text(text + note, encoding="utf-8")
