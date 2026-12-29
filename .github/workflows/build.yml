@@ -23,7 +23,7 @@ jobs:
           sha256sum archives/musicforall_sources_v12.zip
           unzip -q archives/musicforall_sources_v12.zip -d extracted
           echo "=== MFA SCREEN SOURCE ==="
-          find extracted -name MfaScreen.java -exec grep -nE 'class MfaList|class Entry|updateNarration' {} \\\;
+          find extracted -name MfaScreen.java -exec grep -nE 'class MfaList|class Entry|updateNarration' {} +
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
