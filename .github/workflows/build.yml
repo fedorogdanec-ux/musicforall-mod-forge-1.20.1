@@ -23,6 +23,7 @@ jobs:
           sha256sum musicforall_sources_v11.zip
           unzip -q musicforall_sources_v11.zip -d extracted
           python3 scripts/apply_playback_diagnostics.py
+          python3 scripts/add_server_ring_telemetry.py
           echo "=== DIAGNOSTIC COMMAND ==="
           grep -nE 'status|MfaDiagnostics' extracted/mfa_work/src/main/java/dev/arkadievka/musicforall/server/commands/MfaCommands.java
 
