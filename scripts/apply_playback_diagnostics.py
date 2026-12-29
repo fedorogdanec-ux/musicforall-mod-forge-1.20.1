@@ -209,3 +209,90 @@ if status.exists():
     note = """\n\n## Playback diagnostics test\n\nA separate CI build from the v11 source archive adds `/mfa status` to inspect IAM ring state and per-player response queues. PLAYING means the IAM client reported playback state; it does not prove that sound was audible. The baseline v11 source remains unchanged.\n"""
     if "## Playback diagnostics test" not in text:
         status.write_text(text + note, encoding="utf-8")
+
+
+# Instrument the MFA HTTP audio endpoint to record request/transfer outcomes.
+http_server = Path("extracted/mfa_work/src/main/java/dev/arkadievka/musicforall/server/MfaHttpServer.java")
+hs = http_server.read_text(encoding="utf-8")
+start = hs.index("    private static void handle(HttpExchange exchange) throws IOException {")
+end = hs.index("    private static String contentType(String ext) {", start)
+new_handle = r'''    private static void handle(HttpExchange exchange) throws IOException {
+        long started = System.currentTimeMillis();
+        String method = exchange.getRequestMethod();
+        String requestPath = exchange.getRequestURI().getRawPath();
+        String remote = String.valueOf(exchange.getRemoteAddress());
+        String fileId = "unknown";
+        long expectedBytes = -1L;
+        long sentBytes = -1L;
+        int status = 500;
+        try {
+            if (!"GET".equals(method) && !"HEAD".equals(method)) {
+                status = 405;
+                exchange.getResponseHeaders().set("Allow", "GET, HEAD");
+                exchange.sendResponseHeaders(status, -1);
+                return;
+            }
+            String path = requestPath;
+            String rawId = path.startsWith("/mfa/") ? path.substring("/mfa/".length()) : "";
+            if (rawId.contains("/") || rawId.contains("%") || rawId.isBlank()) {
+                status = 404;
+                exchange.sendResponseHeaders(status, -1);
+                return;
+            }
+            UUID id;
+            try { id = UUID.fromString(rawId); }
+            catch (IllegalArgumentException ex) {
+                status = 404;
+                exchange.sendResponseHeaders(status, -1);
+                return;
+            }
+            fileId = id.toString();
+
+            LibEntry entry = PlaybackManager.findByUuid(fileId);
+            if (entry == null || entry.ext == null || !entry.ext.matches("(?i)mp3|wav|ogg|flac|m4a")) {
+                status = 404;
+                exchange.sendResponseHeaders(status, -1);
+                return;
+            }
+            Path file = MfaConfig.uploadsDir().resolve(id + "." + entry.ext).normalize();
+            if (!file.getParent().equals(MfaConfig.uploadsDir().normalize()) || !Files.isRegularFile(file)) {
+                status = 404;
+                exchange.sendResponseHeaders(status, -1);
+                return;
+            }
+            expectedBytes = Files.size(file);
+            Headers headers = exchange.getResponseHeaders();
+            headers.set("Content-Type", contentType(entry.ext));
+            headers.set("Content-Length", Long.toString(expectedBytes));
+            headers.set("Accept-Ranges", "none");
+            headers.set("Cache-Control", "no-store");
+            if ("HEAD".equals(method)) {
+                status = 200;
+                exchange.sendResponseHeaders(status, -1);
+                return;
+            }
+            status = 200;
+            exchange.sendResponseHeaders(status, expectedBytes);
+            try (OutputStream out = exchange.getResponseBody()) {
+                sentBytes = Files.copy(file, out);
+            }
+        } catch (Exception ex) {
+            System.err.println("[MFA-HTTP-DIAG] ERROR method=" + method + " path=" + requestPath
+                    + " file=" + fileId + " expected=" + expectedBytes + " sent=" + sentBytes
+                    + " remote=" + remote + " error=" + ex);
+            ex.printStackTrace(System.err);
+            try {
+                if (status == 500) exchange.sendResponseHeaders(500, -1);
+            } catch (Exception ignored) {}
+        } finally {
+            long elapsed = System.currentTimeMillis() - started;
+            System.out.println("[MFA-HTTP-DIAG] method=" + method + " status=" + status
+                    + " file=" + fileId + " expected=" + expectedBytes + " sent=" + sentBytes
+                    + " elapsedMs=" + elapsed + " remote=" + remote);
+            exchange.close();
+        }
+    }
+
+'''
+hs = hs[:start] + new_handle + hs[end:]
+http_server.write_text(hs, encoding="utf-8")
