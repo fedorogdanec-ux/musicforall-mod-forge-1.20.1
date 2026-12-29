@@ -3,7 +3,7 @@ name: Build Music For All
 on:
   workflow_dispatch:
   push:
-    branches: [ main, master ]
+    branches: [ main, master, tracker-player-test ]
 
 permissions:
   contents: read
