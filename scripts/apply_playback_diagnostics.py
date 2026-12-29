@@ -126,6 +126,74 @@ public final class MfaDiagnostics {
     }
 }
 ''', encoding="utf-8")
+
+# Add client-side IAM engine telemetry. This is intentionally observational:
+# it does not alter playback behavior or the v11 baseline.
+client = Path("extracted/mfa_work/src/main/java/dev/arkadievka/musicforall/client/MfaClient.java")
+cs = client.read_text(encoding="utf-8")
+if "logIamClientState" not in cs:
+    tick_marker = """    @SubscribeEvent
+    public static void onTick(ClientTickEvent e) {
+        if (e.phase == net.minecraftforge.event.TickEvent.Phase.END && OPEN_GUI_KEY.consumeClick()) {
+            openGui();
+        }
+    }
+"""
+    tick_replacement = """    private static long lastIamDiagLog = 0L;
+
+    @SubscribeEvent
+    public static void onTick(ClientTickEvent e) {
+        if (e.phase == net.minecraftforge.event.TickEvent.Phase.END) {
+            if (OPEN_GUI_KEY.consumeClick()) openGui();
+            logIamClientState();
+        }
+    }
+
+    private static void logIamClientState() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null) return;
+        long now = System.currentTimeMillis();
+        if (now - lastIamDiagLog < 5000L) return;
+        lastIamDiagLog = now;
+        try {
+            dev.felnull.imp.client.music.MusicEngine engine =
+                    dev.felnull.imp.client.music.MusicEngine.getInstance();
+            java.util.Map<java.util.UUID, dev.felnull.imp.client.music.MusicEntry> entries =
+                    engine.getMusicEntries();
+            if (entries.isEmpty()) return;
+            org.apache.logging.log4j.Logger logger =
+                    org.apache.logging.log4j.LogManager.getLogger("MusicForAll-IAM-Diagnostics");
+            logger.info("[MFA-DIAG-CLIENT] IAM engine: {}", engine.getDebugString());
+            for (java.util.Map.Entry<java.util.UUID, dev.felnull.imp.client.music.MusicEntry> item
+                    : entries.entrySet()) {
+                dev.felnull.imp.client.music.MusicEntry entry = item.getValue();
+                dev.felnull.imp.music.resource.MusicSource source = entry.getSource();
+                boolean loadFailed = false;
+                try {
+                    java.lang.reflect.Field field =
+                            dev.felnull.imp.client.music.MusicEntry.class.getDeclaredField("loadFailed");
+                    field.setAccessible(true);
+                    loadFailed = field.getBoolean(entry);
+                } catch (Throwable ignored) { }
+                logger.info("[MFA-DIAG-CLIENT] entry={} loaded={} playing={} loadFailed={} progress={} loaderType={} duration={} identifier={}",
+                        item.getKey(), entry.isLoaded(), entry.isPlaying(), loadFailed,
+                        entry.getCurrentPositionProgress(),
+                        source == null ? "null" : source.getLoaderType(),
+                        source == null ? -1L : source.getDuration(),
+                        source == null ? "null" : source.getIdentifier());
+            }
+        } catch (Throwable t) {
+            org.apache.logging.log4j.LogManager.getLogger("MusicForAll-IAM-Diagnostics")
+                    .error("[MFA-DIAG-CLIENT] Failed to inspect IAM client engine", t);
+        }
+    }
+"""
+    if tick_marker not in cs:
+        raise Error("MfaClient tick block not found");
+    cs = cs.replace(tick_marker, tick_replacement)
+    client.write_text(cs, encoding="utf-8")
+
+
 print("diagnostic patch applied")
 
 readme = Path("extracted/mfa_work/README.md")
