@@ -22,6 +22,7 @@ jobs:
           ls -lh archives/musicforall_sources_v12.zip
           sha256sum archives/musicforall_sources_v12.zip
           unzip -q archives/musicforall_sources_v12.zip -d extracted
+          python3 scripts/apply_player_tracker.py
           echo "=== MFA SCREEN SOURCE ==="
           find extracted -name MfaScreen.java -exec grep -nE 'class MfaList|class Entry|updateNarration' {} +
 
