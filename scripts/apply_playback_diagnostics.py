@@ -1,0 +1,129 @@
+from pathlib import Path
+
+root = Path("extracted/mfa_work/src/main/java/dev/arkadievka/musicforall/server/commands/MfaCommands.java")
+s = root.read_text(encoding="utf-8")
+if 'MfaDiagnostics' not in s:
+    s = s.replace('import dev.arkadievka.musicforall.server.PlaybackManager;',
+                  'import dev.arkadievka.musicforall.server.PlaybackManager;\nimport dev.arkadievka.musicforall.server.MfaDiagnostics;')
+    needle = '.then(Commands.literal("list")'
+    s = s.replace(needle, '.then(Commands.literal("status").executes(MfaCommands::status))\n                ' + needle)
+    marker = '    private static int gui(CommandContext<CommandSourceStack> ctx) {'
+    method = '''    private static int status(CommandContext<CommandSourceStack> ctx) {
+        ServerPlayer p = ctx.getSource().getPlayer();
+        if (p == null) {
+            ctx.getSource().sendFailure(Component.literal("Эта команда доступна только игроку."));
+            return 0;
+        }
+        MfaDiagnostics.report(p);
+        return 1;
+    }
+
+'''
+    if marker not in s:
+        raise SystemExit("Cannot find gui method insertion point")
+    s = s.replace(marker, method + marker)
+    root.write_text(s, encoding="utf-8")
+
+diag = Path("extracted/mfa_work/src/main/java/dev/arkadievka/musicforall/server/MfaDiagnostics.java")
+diag.write_text(r'''package dev.arkadievka.musicforall.server;
+
+import dev.felnull.imp.server.music.ringer.MusicRing;
+import dev.felnull.imp.server.music.ringer.MusicRingManager;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+
+import java.lang.reflect.Field;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+public final class MfaDiagnostics {
+    private MfaDiagnostics() {}
+
+    public static void report(ServerPlayer viewer) {
+        try {
+            MusicRing ring = MusicRingManager.getInstance().getMusicRing(viewer.serverLevel());
+            if (ring == null || ring.getRingers().isEmpty()) {
+                viewer.sendSystemMessage(Component.literal("§e[MFA-DIAG] IAM: в этом измерении активного рингера нет."));
+                return;
+            }
+
+            viewer.sendSystemMessage(Component.literal("§6[MFA-DIAG] IAM ringers: " + ring.getRingers().size()));
+            Field infosField = MusicRing.class.getDeclaredField("playerInfos");
+            infosField.setAccessible(true);
+            Object rawInfos = infosField.get(ring);
+            if (!(rawInfos instanceof Map<?, ?> infos)) {
+                viewer.sendSystemMessage(Component.literal("§c[MFA-DIAG] Не удалось прочитать playerInfos."));
+                return;
+            }
+
+            for (Map.Entry<UUID, ?> ringerEntry : ring.getRingers().entrySet()) {
+                UUID ringerId = ringerEntry.getKey();
+                Object ringer = ringerEntry.getValue();
+                viewer.sendSystemMessage(Component.literal("§b[MFA-DIAG] Рингер " + ringerId
+                        + " | playing=" + invokeBoolean(ringer, "isRingerPlaying")
+                        + " | exists=" + invokeBoolean(ringer, "exists")
+                        + " | duration=" + invokeLong(ringer, "getRingerMusicSource", "getDuration")
+                        + " | pos=" + invokeLong(ringer, "getRingerPosition")));
+
+                Object info = infos.get(ringerId);
+                if (info == null) {
+                    viewer.sendSystemMessage(Component.literal("§c[MFA-DIAG] Для рингера нет playerInfos."));
+                    continue;
+                }
+                reportPlayers(viewer, info, "firstWaitPlayers", "WAIT");
+                reportPlayers(viewer, info, "firstReadyPlayers", "READY");
+                reportPlayers(viewer, info, "middleLoadPlayers", "MIDDLE_LOAD");
+                reportPlayers(viewer, info, "listenPlayers", "PLAYING");
+                reportPlayers(viewer, info, "failurePlayers", "FAILED");
+            }
+        } catch (Throwable t) {
+            viewer.sendSystemMessage(Component.literal("§c[MFA-DIAG] Ошибка диагностики: "
+                    + t.getClass().getSimpleName() + ": " + String.valueOf(t.getMessage())));
+        }
+    }
+
+    private static void reportPlayers(ServerPlayer viewer, Object info, String fieldName, String label) throws Exception {
+        Field field = info.getClass().getDeclaredField(fieldName);
+        field.setAccessible(true);
+        Object value = field.get(info);
+        if (value instanceof Map<?, ?> map) {
+            viewer.sendSystemMessage(Component.literal("§7[MFA-DIAG] " + label + ": " + names(viewer, map.keySet())));
+        } else if (value instanceof Collection<?> collection) {
+            viewer.sendSystemMessage(Component.literal("§7[MFA-DIAG] " + label + ": " + names(viewer, collection)));
+        } else {
+            viewer.sendSystemMessage(Component.literal("§7[MFA-DIAG] " + label + ": " + String.valueOf(value)));
+        }
+    }
+
+    private static String names(ServerPlayer viewer, Collection<?> ids) {
+        if (ids.isEmpty()) return "нет";
+        StringBuilder out = new StringBuilder();
+        for (Object id : ids) {
+            if (out.length() > 0) out.append(", ");
+            ServerPlayer player = id instanceof UUID uuid ? viewer.serverLevel().getPlayerByUUID(uuid) : null;
+            out.append(player == null ? String.valueOf(id) : player.getGameProfile().getName());
+        }
+        return out.toString();
+    }
+
+    private static boolean invokeBoolean(Object target, String method) {
+        try { return (boolean) target.getClass().getMethod(method).invoke(target); }
+        catch (Throwable ignored) { return false; }
+    }
+
+    private static long invokeLong(Object target, String method) {
+        try { return ((Number) target.getClass().getMethod(method).invoke(target)).longValue(); }
+        catch (Throwable ignored) { return -1; }
+    }
+
+    private static long invokeLong(Object target, String outer, String inner) {
+        try {
+            Object value = target.getClass().getMethod(outer).invoke(target);
+            return ((Number) value.getClass().getMethod(inner).invoke(value)).longValue();
+        } catch (Throwable ignored) { return -1; }
+    }
+}
+''', encoding="utf-8")
+print("diagnostic patch applied")
