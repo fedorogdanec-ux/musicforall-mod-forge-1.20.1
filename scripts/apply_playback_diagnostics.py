@@ -102,7 +102,7 @@ public final class MfaDiagnostics {
         StringBuilder out = new StringBuilder();
         for (Object id : ids) {
             if (out.length() > 0) out.append(", ");
-            ServerPlayer player = id instanceof UUID uuid ? viewer.serverLevel().getPlayerByUUID(uuid) : null;
+            net.minecraft.world.entity.player.Player player = id instanceof UUID uuid ? viewer.serverLevel().getPlayerByUUID(uuid) : null;
             out.append(player == null ? String.valueOf(id) : player.getGameProfile().getName());
         }
         return out.toString();
