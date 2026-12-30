@@ -41,9 +41,26 @@ import net.minecraft.world.item.ItemStack;"""
             ItemStack cassette = new ItemStack(IMPItems.CASSETTE_TAPE.get());
             CassetteTapeItem.setMusic(cassette, music);
 
-            ItemStack boombox = new ItemStack(IMPBlocks.BOOMBOX.get());
-            UUID ringerId = UUID.randomUUID();
-            BoomboxItem.setRingerUUID(boombox, ringerId);
+            // Stable per-player UUID: repeated commands update/restart one IAM ringer.
+            UUID ringerId = UUID.nameUUIDFromBytes(
+                    ("MusicForAll-IAM-Boombox-" + p.getUUID()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            ItemStack boombox = ItemStack.EMPTY;
+            for (ItemStack stack : p.getInventory().items) {
+                if (!stack.isEmpty() && stack.getItem() == IMPBlocks.BOOMBOX.get()
+                        && ringerId.equals(BoomboxItem.getRingerUUID(stack))) {
+                    boombox = stack;
+                    break;
+                }
+            }
+            if (boombox.isEmpty()) {
+                boombox = new ItemStack(IMPBlocks.BOOMBOX.get());
+                BoomboxItem.setRingerUUID(boombox, ringerId);
+                if (!p.getInventory().add(boombox)) {
+                    p.sendSystemMessage(Component.literal("§c[MFA] Нет места в инвентаре для экспериментального бумбокса."));
+                    return;
+                }
+            }
+
             BoomboxData data = BoomboxItem.getData(boombox);
             data.setCassetteTape(cassette);
             data.setMonitorType(BoomboxData.MonitorType.PLAYBACK);
@@ -52,13 +69,12 @@ import net.minecraft.world.item.ItemStack;"""
             data.setPlaying(true);
             BoomboxItem.setData(boombox, data);
 
-            if (!p.getInventory().add(boombox)) {
-                p.sendSystemMessage(Component.literal("§c[MFA] Нет места в инвентаре для экспериментального бумбокса."));
-                return;
+            MusicRingManager manager = MusicRingManager.getInstance();
+            if (manager.hasRinger(level, ringerId)) {
+                manager.restartRinger(level, ringerId);
+            } else {
+                manager.addRinger(level, new BoomboxEntityRinger(p, ringerId));
             }
-
-            BoomboxEntityRinger ringer = new BoomboxEntityRinger(p, ringerId);
-            MusicRingManager.getInstance().addRinger(level, ringer);
             p.sendSystemMessage(Component.literal("§d[MFA-EXPERIMENT] IAM-бумбокс выдан и привязан к игроку. Трек: "
                     + entry.name + ". Проверьте звук у обоих игроков."));
             System.out.println("[MFA-BOOMBOX-TEST] player=" + p.getGameProfile().getName()
