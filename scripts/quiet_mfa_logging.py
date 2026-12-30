@@ -31,9 +31,37 @@ pm.write_text(s, encoding="utf-8")
 # and periodic ring telemetry from the server build.
 commands = base / "server/commands/MfaCommands.java"
 s = commands.read_text(encoding="utf-8")
-s = re.sub(r'\s*\.then\(Commands\.literal\("status"\).*?\)\s*', '\n                ', s, count=1, flags=re.S)
-s = re.sub(r'\n    private static int status\(CommandContext<CommandSourceStack> ctx\) \{.*?\n    \}\n', '\n', s, count=1, flags=re.S)
-s = s.replace("import dev.arkadievka.musicforall.server.MfaDiagnostics;\n", "")
+# Remove only the status branch using balanced-parenthesis scanning; preserve other commands.
+needle = '.then(Commands.literal("status")'
+pos = s.find(needle)
+if pos >= 0:
+    depth = 0
+    in_string = False
+    escaped = False
+    end_pos = None
+    for i in range(pos, len(s)):
+        ch = s[i]
+        if in_string:
+            if escaped:
+                escaped = False
+            elif ch == "\\\\":
+                escaped = True
+            elif ch == '"':
+                in_string = False
+            continue
+        if ch == '"':
+            in_string = True
+        elif ch == '(':
+            depth += 1
+        elif ch == ')':
+            depth -= 1
+            if depth == 0:
+                end_pos = i + 1
+                break
+    if end_pos is None:
+        raise SystemExit("Could not find end of status command")
+    s = s[:pos] + s[end_pos:]
+s = s.replace("import dev.arkadievka.musicforall.server.MfaDiagnostics;\\n", "")
 commands.write_text(s, encoding="utf-8")
 
 diag = base / "server/MfaDiagnostics.java"
