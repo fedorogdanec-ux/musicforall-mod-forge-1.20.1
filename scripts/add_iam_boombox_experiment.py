@@ -3,8 +3,10 @@ from pathlib import Path
 base = Path("extracted/mfa_work/src/main/java/dev/arkadievka/musicforall")
 pm = base / "server/PlaybackManager.java"
 s = pm.read_text(encoding="utf-8")
+
 if "onBoomboxTestRequest" not in s:
-    s = s.replace("import dev.felnull.imp.music.resource.MusicSource;", """import dev.felnull.imp.music.resource.MusicSource;
+    imports = """import dev.felnull.imp.music.resource.MusicSource;
+import dev.felnull.imp.music.resource.Music;
 import dev.felnull.imp.music.resource.ImageInfo;
 import dev.felnull.imp.block.BoomboxData;
 import dev.felnull.imp.block.IMPBlocks;
@@ -12,15 +14,9 @@ import dev.felnull.imp.item.BoomboxItem;
 import dev.felnull.imp.item.BoomboxEntityRinger;
 import dev.felnull.imp.item.CassetteTapeItem;
 import dev.felnull.imp.item.IMPItems;
-import net.minecraft.world.item.ItemStack;""")import dev.felnull.imp.music.resource.MusicSource;
-import dev.felnull.imp.music.resource.Music;
-import dev.felnull.imp.block.BoomboxData;
-import dev.felnull.imp.block.IMPBlocks;
-import dev.felnull.imp.item.BoomboxItem;
-import dev.felnull.imp.item.BoomboxEntityRinger;
-import dev.felnull.imp.item.CassetteTapeItem;
-import dev.felnull.imp.item.IMPItems;
-import net.minecraft.world.item.ItemStack;""")
+import net.minecraft.world.item.ItemStack;"""
+    s = s.replace("import dev.felnull.imp.music.resource.MusicSource;", imports)
+
     marker = "    public static void onStopRequest(ServerPlayer p) {"
     method = r'''    /** Experimental path: use IAM's own cassette + inventory boombox ringer. */
     public static void onBoomboxTestRequest(ServerPlayer p, String trackName) {
@@ -111,12 +107,13 @@ for filename in ("README.md", "BUILD_STATUS.md"):
     path = Path("extracted/mfa_work") / filename
     if path.exists():
         text = path.read_text(encoding="utf-8")
-        note = """
-
-## IAM boombox experiment (experimental, not yet validated in-game)
-
-A separate /mfa testboombox "track name" command creates a real IAM cassette containing the selected MFA HTTP source, puts it into a real IAM boombox item, sets the IAM playback data, gives the boombox to the player, and registers IAM's BoomboxEntityRinger. This intentionally bypasses MFA's custom MfaRinger. The item is visible in the inventory for this experiment; hiding it in a future secret GUI slot is deferred until the audio path is proven. /mfa stop currently stops the regular MFA ringer and does not remove this experimental item/ringer.
-"""
+        note = (
+            "\n\n## IAM boombox experiment (experimental, not yet validated in-game)\n\n"
+            "A separate /mfa testboombox command creates a real IAM cassette containing the selected MFA HTTP source, "
+            "puts it into a real IAM boombox item, gives the boombox to the player, and registers IAM's "
+            "BoomboxEntityRinger. The item is visible for this experiment; hiding it in a future secret GUI slot "
+            "is deferred until audio is proven. /mfa stop does not remove this experimental item/ringer.\n"
+        )
         if "## IAM boombox experiment" not in text:
             path.write_text(text + note, encoding="utf-8")
 
