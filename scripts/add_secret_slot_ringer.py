@@ -10,11 +10,13 @@ target.write_text("""package dev.arkadievka.musicforall.server;
 
 import dev.felnull.imp.block.BoomboxData;
 import dev.felnull.imp.item.BoomboxItem;
+import dev.felnull.imp.block.IMPBlocks;
 import dev.felnull.imp.music.tracker.IMPMusicTrackers;
 import dev.felnull.imp.music.tracker.MusicTrackerEntry;
 import dev.felnull.imp.server.music.ringer.IBoomboxRinger;
 import dev.felnull.imp.server.music.ringer.IMusicRinger;
 import net.minecraft.network.chat.Component;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -23,44 +25,81 @@ import net.minecraft.world.phys.Vec3;
 import java.util.UUID;
 
 /**
- * IAM-compatible ringer backed by the player's persistent MFA secret slot.
- * Every BoomboxData update is written back to the persistent ItemStack.
+ * One stable IAM-compatible ringer for the MFA boombox, whether it is visible
+ * in inventory or stored in MFA's persistent secret slot.
  */
 public final class MfaSecretBoomboxRinger implements IBoomboxRinger {
     private final ServerPlayer player;
     private final UUID uuid;
-    private final ItemStack stack;
 
-    public MfaSecretBoomboxRinger(ServerPlayer player, ItemStack stack, UUID uuid) {
+    public MfaSecretBoomboxRinger(ServerPlayer player, UUID uuid) {
         this.player = player;
-        this.stack = stack.copy();
         this.uuid = uuid;
-        BoomboxItem.setRingerUUID(this.stack, uuid);
-        SecretBoomboxStorage.set(player, this.stack);
+    }
+
+    private ItemStack findStack() {
+        if (SecretBoomboxStorage.has(player)) {
+            ItemStack hidden = SecretBoomboxStorage.get(player);
+            if (!hidden.isEmpty() && uuid.equals(BoomboxItem.getRingerUUID(hidden))) {
+                return hidden;
+            }
+        }
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            ItemStack candidate = player.getInventory().getItem(i);
+            if (!candidate.isEmpty()
+                    && candidate.getItem() == IMPBlocks.BOOMBOX.get().asItem()
+                    && uuid.equals(BoomboxItem.getRingerUUID(candidate))) {
+                return candidate;
+            }
+        }
+        return ItemStack.EMPTY;
+    }
+
+    private void saveStack(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return;
+        if (SecretBoomboxStorage.has(player)) {
+            ItemStack hidden = SecretBoomboxStorage.get(player);
+            if (uuid.equals(BoomboxItem.getRingerUUID(hidden))) {
+                SecretBoomboxStorage.set(player, stack);
+                return;
+            }
+        }
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            ItemStack candidate = player.getInventory().getItem(i);
+            if (!candidate.isEmpty()
+                    && candidate.getItem() == IMPBlocks.BOOMBOX.get().asItem()
+                    && uuid.equals(BoomboxItem.getRingerUUID(candidate))) {
+                player.getInventory().setItem(i, stack.copy());
+                return;
+            }
+        }
     }
 
     @Override
     public BoomboxData getRingerBoomboxData() {
-        return new BoomboxData(BoomboxItem.getBoomboxTag(stack), new BoomboxData.DataAccess() {
+        ItemStack stack = findStack();
+        if (stack.isEmpty()) stack = new ItemStack(IMPBlocks.BOOMBOX.get());
+        final ItemStack activeStack = stack;
+        return new BoomboxData(BoomboxItem.getBoomboxTag(activeStack), new BoomboxData.DataAccess() {
             @Override
             public ItemStack getCassetteTape() {
-                return BoomboxItem.getCassetteTape(stack);
+                return BoomboxItem.getCassetteTape(activeStack);
             }
 
             @Override
             public ItemStack getAntenna() {
-                return BoomboxItem.getAntenna(stack);
+                return BoomboxItem.getAntenna(activeStack);
             }
 
             @Override
             public boolean isPowered() {
-                return BoomboxItem.isPowered(stack);
+                return BoomboxItem.isPowered(activeStack);
             }
 
             @Override
             public void setPower(boolean powered) {
-                BoomboxItem.setPower(stack, powered);
-                SecretBoomboxStorage.set(player, stack);
+                BoomboxItem.setPower(activeStack, powered);
+                saveStack(activeStack);
             }
 
             @Override
@@ -75,21 +114,21 @@ public final class MfaSecretBoomboxRinger implements IBoomboxRinger {
 
             @Override
             public void setCassetteTape(ItemStack cassette) {
-                BoomboxItem.setCassetteTape(stack, cassette);
-                SecretBoomboxStorage.set(player, stack);
+                BoomboxItem.setCassetteTape(activeStack, cassette);
+                saveStack(activeStack);
             }
 
             @Override
             public void dataUpdate(BoomboxData data) {
-                BoomboxItem.setData(stack, data);
-                SecretBoomboxStorage.set(player, stack);
+                BoomboxItem.setData(activeStack, data);
+                saveStack(activeStack);
             }
         });
     }
 
     @Override
     public Component getRingerName() {
-        return Component.literal("Music For All — Secret Boombox");
+        return Component.literal("Music For All — Boombox");
     }
 
     @Override
@@ -104,7 +143,7 @@ public final class MfaSecretBoomboxRinger implements IBoomboxRinger {
 
     @Override
     public boolean exists() {
-        return player.isAlive() && !player.isRemoved() && SecretBoomboxStorage.has(player);
+        return player.isAlive() && !player.isRemoved() && !findStack().isEmpty();
     }
 
     @Override
@@ -119,4 +158,4 @@ public final class MfaSecretBoomboxRinger implements IBoomboxRinger {
 }
 """, encoding="utf-8")
 
-print("Added IAM-compatible custom ringer for persistent secret slot")
+print("Added inventory/secret-slot persistent IAM ringer")
