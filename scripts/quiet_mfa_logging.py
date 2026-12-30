@@ -52,13 +52,13 @@ if diag.exists():
         flags=re.S,
     )
     for imp in (
-        "import net.minecraftforge.event.TickEvent;\\n",
-        "import net.minecraftforge.eventbus.api.SubscribeEvent;\\n",
-        "import net.minecraftforge.fml.common.Mod;\\n",
-        "import net.minecraft.server.level.ServerLevel;\\n",
+        "import net.minecraftforge.event.TickEvent;\n",
+        "import net.minecraftforge.eventbus.api.SubscribeEvent;\n",
+        "import net.minecraftforge.fml.common.Mod;\n",
+        "import net.minecraft.server.level.ServerLevel;\n",
     ):
         ds = ds.replace(imp, "")
-    ds = ds.replace('@Mod.EventBusSubscriber(modid = "musicforall")\\n', "")
+    ds = ds.replace('@Mod.EventBusSubscriber(modid = "musicforall")\n', "")
     diag.write_text(ds, encoding="utf-8")
 
 print("Removed periodic MFA/IAM ring debug logging; kept manual player-only status diagnostics.")
