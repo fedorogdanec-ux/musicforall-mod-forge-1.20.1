@@ -93,7 +93,7 @@ if "new MfaSecretBoomboxRinger" in s:
     raise SystemExit("Could not replace every custom secret ringer constructor")
 if "import dev.felnull.imp.item.BoomboxEntityRinger;" not in s:
     s = s.replace("import dev.felnull.imp.music.resource.MusicSource;",
-                  "import dev.felnull.imp.music.resource.MusicSource;\\nimport dev.felnull.imp.item.BoomboxEntityRinger;")
+                  "import dev.felnull.imp.music.resource.MusicSource;\nimport dev.felnull.imp.item.BoomboxEntityRinger;")
 pm.write_text(s, encoding="utf-8")
 
 # Mixin: intercept IAM's private getBoombox() lookup and return the live
@@ -148,9 +148,9 @@ mod = java / "MusicForAll.java"
 s = mod.read_text(encoding="utf-8")
 if "import net.minecraftforge.event.TickEvent;" not in s:
     s = s.replace("import net.minecraftforge.event.entity.player.PlayerEvent;",
-                  "import net.minecraftforge.event.entity.player.PlayerEvent;\\nimport net.minecraftforge.event.TickEvent;\\nimport net.minecraft.server.level.ServerPlayer;\\nimport dev.arkadievka.musicforall.server.SecretBoomboxStorage;")
+                  "import net.minecraftforge.event.entity.player.PlayerEvent;\nimport net.minecraftforge.event.TickEvent;\nimport net.minecraft.server.level.ServerPlayer;\nimport dev.arkadievka.musicforall.server.SecretBoomboxStorage;")
 if "onSecretBoomboxTick" not in s:
-    marker = "    @SubscribeEvent\\n    public void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {"
+    marker = "    @SubscribeEvent\n    public void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {"
     method = """    @SubscribeEvent
     public void onSecretBoomboxTick(TickEvent.PlayerTickEvent event) {
         if (event.phase == TickEvent.Phase.END && event.player instanceof ServerPlayer player
@@ -163,19 +163,19 @@ if "onSecretBoomboxTick" not in s:
     if marker not in s:
         raise SystemExit("Player logout event marker missing")
     s = s.replace(marker, method + marker)
-    s = s.replace("    public void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {\\n        FileTransfer.onPlayerLogout(event.getEntity().getUUID());",
-                  "    public void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {\\n        if (event.getEntity() instanceof ServerPlayer player) SecretBoomboxStorage.flush(player);\\n        FileTransfer.onPlayerLogout(event.getEntity().getUUID());")
+    s = s.replace("    public void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {\n        FileTransfer.onPlayerLogout(event.getEntity().getUUID());",
+                  "    public void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {\n        if (event.getEntity() instanceof ServerPlayer player) SecretBoomboxStorage.flush(player);\n        FileTransfer.onPlayerLogout(event.getEntity().getUUID());")
 mod.write_text(s, encoding="utf-8")
 
 # Register the Mixin config in the MFA JAR, as IAM does for its own mixins.
 gradle = root / "build.gradle"
 g = gradle.read_text(encoding="utf-8")
 if "repo.spongepowered.org" not in g:
-    g = g.replace("mavenCentral()\\n}", "mavenCentral()\\n    maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }\\n}", 1)
+    g = g.replace("mavenCentral()\n}", "mavenCentral()\n    maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }\n}", 1)
 if "org.spongepowered:mixin:0.8.5" not in g:
-    g = g.replace("dependencies {", "dependencies {\\n    compileOnly 'org.spongepowered:mixin:0.8.5'")
-g = g.replace("jar {\\n    finalizedBy 'reobfJar'\\n}",
-              "jar {\\n    manifest { attributes(['MixinConfigs': 'musicforall.mixins.json']) }\\n    finalizedBy 'reobfJar'\\n}")
+    g = g.replace("dependencies {", "dependencies {\n    compileOnly 'org.spongepowered:mixin:0.8.5'")
+g = g.replace("jar {\n    finalizedBy 'reobfJar'\n}",
+              "jar {\n    manifest { attributes(['MixinConfigs': 'musicforall.mixins.json']) }\n    finalizedBy 'reobfJar'\n}")
 gradle.write_text(g, encoding="utf-8")
 
 for filename in ("README.md", "BUILD_STATUS.md"):
@@ -183,11 +183,11 @@ for filename in ("README.md", "BUILD_STATUS.md"):
     if path.exists():
         text = path.read_text(encoding="utf-8")
         note = (
-            "\\n\\n## IAM secret-slot lookup bridge\\n\\n"
+            "\n\n## IAM secret-slot lookup bridge\n\n"
             "IAM's native BoomboxEntityRinger lookup is extended by an MFA Mixin to check the persistent secret slot "
             "for the exact matching ringer UUID. The native IAM ringer is used; its data mutations update a live cached "
             "ItemStack which MFA flushes to player persistent NBT every 100 ticks and on logout. This replaces the "
-            "custom ringer path for secret-slot playback. Runtime testing is still required.\\n"
+            "custom ringer path for secret-slot playback. Runtime testing is still required.\n"
         )
         if "## IAM secret-slot lookup bridge" not in text:
             path.write_text(text + note, encoding="utf-8")
