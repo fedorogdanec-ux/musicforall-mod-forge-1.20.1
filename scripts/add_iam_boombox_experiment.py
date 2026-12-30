@@ -46,7 +46,7 @@ import net.minecraft.world.item.ItemStack;"""
                     ("MusicForAll-IAM-Boombox-" + p.getUUID()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
             ItemStack boombox = ItemStack.EMPTY;
             for (ItemStack stack : p.getInventory().items) {
-                if (!stack.isEmpty() && stack.getItem() == IMPBlocks.BOOMBOX.get()
+                if (!stack.isEmpty() && stack.getItem() == IMPBlocks.BOOMBOX.get().asItem()
                         && ringerId.equals(BoomboxItem.getRingerUUID(stack))) {
                     boombox = stack;
                     break;
