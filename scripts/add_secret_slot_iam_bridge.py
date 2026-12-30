@@ -173,7 +173,7 @@ g = gradle.read_text(encoding="utf-8")
 if "repo.spongepowered.org" not in g:
     g = g.replace("mavenCentral()\n}", "mavenCentral()\n    maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }\n}", 1)
 if "org.spongepowered:mixin:0.8.5" not in g:
-    g = g.replace("dependencies {", "dependencies {\n    compileOnly 'org.spongepowered:mixin:0.8.5'")
+    g = g.replace("dependencies {\n    minecraft", "dependencies {\n    compileOnly 'org.spongepowered:mixin:0.8.5'\n    minecraft")
 g = g.replace("jar {\n    finalizedBy 'reobfJar'\n}",
               "jar {\n    manifest { attributes(['MixinConfigs': 'musicforall.mixins.json']) }\n    finalizedBy 'reobfJar'\n}")
 gradle.write_text(g, encoding="utf-8")
