@@ -39,4 +39,26 @@ for name in ("README.md", "BUILD_STATUS.md"):
         )
         path.write_text(content, encoding="utf-8")
 
-print("Removed routine MFA debug logging; kept manual player-only status diagnostics.")
+# Remove the periodic server-side ring telemetry added by add_server_ring_telemetry.py.
+# Keep MfaDiagnostics.report() for the manual /mfa status command.
+diag = base / "server/MfaDiagnostics.java"
+if diag.exists():
+    ds = diag.read_text(encoding="utf-8")
+    ds = re.sub(
+        r"    private static long lastPeriodicLog = Long\.MIN_VALUE;.*?(?=    private MfaDiagnostics\(\) \{\})",
+        "",
+        ds,
+        count=1,
+        flags=re.S,
+    )
+    for imp in (
+        "import net.minecraftforge.event.TickEvent;\\n",
+        "import net.minecraftforge.eventbus.api.SubscribeEvent;\\n",
+        "import net.minecraftforge.fml.common.Mod;\\n",
+        "import net.minecraft.server.level.ServerLevel;\\n",
+    ):
+        ds = ds.replace(imp, "")
+    ds = ds.replace('@Mod.EventBusSubscriber(modid = "musicforall")\\n', "")
+    diag.write_text(ds, encoding="utf-8")
+
+print("Removed periodic MFA/IAM ring debug logging; kept manual player-only status diagnostics.")
