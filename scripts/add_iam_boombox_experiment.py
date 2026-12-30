@@ -4,8 +4,8 @@ base = Path("extracted/mfa_work/src/main/java/dev/arkadievka/musicforall")
 pm = base / "server/PlaybackManager.java"
 s = pm.read_text(encoding="utf-8")
 if "onBoomboxTestRequest" not in s:
-    s = s.replace("import dev.felnull.imp.music.resource.MusicSource;
-import dev.felnull.imp.music.resource.ImageInfo;", """import dev.felnull.imp.music.resource.MusicSource;
+    s = s.replace("""import dev.felnull.imp.music.resource.MusicSource;
+import dev.felnull.imp.music.resource.ImageInfo;""", """import dev.felnull.imp.music.resource.MusicSource;
 import dev.felnull.imp.music.resource.Music;
 import dev.felnull.imp.block.BoomboxData;
 import dev.felnull.imp.block.IMPBlocks;
