@@ -63,8 +63,9 @@ import net.minecraft.world.item.ItemStack;"""
 
             BoomboxData data = BoomboxItem.getData(boombox);
             data.setCassetteTape(cassette);
+            data.setMusicPosition(0L); // Never inherit the previous track's saved position.
             data.setMonitorType(BoomboxData.MonitorType.PLAYBACK);
-            data.setVolume(300);
+            data.setVolume(600); // 200% of IAM's normal 300 volume
             data.setPower(true);
             data.setPlaying(true);
             BoomboxItem.setData(boombox, data);
