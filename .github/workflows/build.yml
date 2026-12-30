@@ -32,8 +32,7 @@ jobs:
           python3 scripts/add_secret_slot_iam_bridge.py
           python3 scripts/add_secret_slot_gui.py
           python3 scripts/quiet_mfa_logging.py
-          echo "=== DIAGNOSTIC COMMAND ==="
-          grep -nE 'status|MfaDiagnostics' extracted/mfa_work/src/main/java/dev/arkadievka/musicforall/server/commands/MfaCommands.java
+          echo "=== QUIET LOGGING PATCH APPLIED ==="
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
