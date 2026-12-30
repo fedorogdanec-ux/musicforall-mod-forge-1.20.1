@@ -6,8 +6,8 @@ s = pm.read_text(encoding="utf-8")
 if "onSecretSlotRequest" not in s:
     s = s.replace(
         "import dev.felnull.imp.music.resource.MusicSource;",
-        "import dev.felnull.imp.music.resource.MusicSource;\\n"
-        "import dev.felnull.imp.block.IMPBlocks;\\n"
+        "import dev.felnull.imp.music.resource.MusicSource;\n"
+        "import dev.felnull.imp.block.IMPBlocks;\n"
         "import dev.felnull.imp.item.BoomboxItem;"
     )
     marker = "    public static void onStopRequest(ServerPlayer p) {"
@@ -76,7 +76,7 @@ s = cmd.read_text(encoding="utf-8")
 if 'Commands.literal("secret")' not in s:
     s = s.replace(
         '.then(Commands.literal("stop")',
-        '.then(Commands.literal("secret").executes(MfaCommands::secret))\\n'
+        '.then(Commands.literal("secret").executes(MfaCommands::secret))\n'
         '                .then(Commands.literal("stop")'
     )
     marker = "    private static int stop(CommandContext<CommandSourceStack> ctx) {"
@@ -100,7 +100,7 @@ for filename in ("README.md", "BUILD_STATUS.md"):
     path = Path("extracted/mfa_work") / filename
     if path.exists():
         text = path.read_text(encoding="utf-8")
-        note = "\\n\\n## Secret boombox slot (initial command workflow)\\n\\n/mfa secret moves an IAM boombox from the player's inventory into persistent per-player storage and registers an MFA IAM-compatible ringer for that hidden stack. Calling the command again returns the boombox to the inventory. This is the first command-driven storage workflow; a dedicated graphical screen and automatic ringer reattachment after reconnect/respawn are not yet implemented. Test on a backup world first.\\n"
+        note = "\n\n## Secret boombox slot (initial command workflow)\n\n/mfa secret moves an IAM boombox from the player's inventory into persistent per-player storage and registers an MFA IAM-compatible ringer for that hidden stack. Calling the command again returns the boombox to the inventory. This is the first command-driven storage workflow; a dedicated graphical screen and automatic ringer reattachment after reconnect/respawn are not yet implemented. Test on a backup world first.\n"
         if "## Secret boombox slot (initial command workflow)" not in text:
             path.write_text(text + note, encoding="utf-8")
 
