@@ -29,6 +29,7 @@ jobs:
           python3 scripts/add_secret_slot_storage.py
           python3 scripts/add_secret_slot_ringer.py
           python3 scripts/add_secret_slot_command.py
+          python3 scripts/add_secret_slot_iam_bridge.py
           echo "=== DIAGNOSTIC COMMAND ==="
           grep -nE 'status|MfaDiagnostics' extracted/mfa_work/src/main/java/dev/arkadievka/musicforall/server/commands/MfaCommands.java
 
