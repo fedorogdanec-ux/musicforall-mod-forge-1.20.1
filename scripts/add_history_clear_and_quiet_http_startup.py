@@ -51,6 +51,8 @@ import net.minecraftforge.network.PacketDistributor;
 import java.util.function.Supplier;
 
 public class ClearHistoryPacket {
+    public ClearHistoryPacket() {}
+
     public static void encode(ClearHistoryPacket msg, FriendlyByteBuf buf) {}
     public static ClearHistoryPacket decode(FriendlyByteBuf buf) { return new ClearHistoryPacket(); }
 
