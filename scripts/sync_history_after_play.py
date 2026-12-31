@@ -1,36 +1,62 @@
-import re
 from pathlib import Path
 
-root = Path("extracted/mfa_work")
-path = root / "src/main/java/dev/arkadievka/musicforall/net/PlayRequestPacket.java"
-s = path.read_text(encoding="utf-8")
+base = Path("extracted/mfa_work/src/main/java/dev/arkadievka/musicforall")
+pm = base / "server/PlaybackManager.java"
+s = pm.read_text(encoding="utf-8")
 
-if "PacketDistributor" not in s:
+# The GUI playback route bypasses onPlayRequest(), so record successful IAM
+# boombox playback here, using the same persisted HistEntry format.
+marker = '            p.sendSystemMessage(Component.literal("§a[MFA] Запущено через IAM: " + music.getName()));'
+history = """            HistEntry h = new HistEntry();
+            h.time = System.currentTimeMillis();
+            h.by = p.getGameProfile().getName();
+            h.name = music.getName();
+            h.type = type == 1 ? "file" : "iam";
+            h.ref = arg;
+            h.durationMs = music.getSource().getDuration();
+            HISTORY.add(h);
+            saveHistory();
+
+"""
+if marker in s:
+    s = s.replace(marker, history + marker, 1)
+elif "h.type = type == 1 ? \"file\" : \"iam\";" not in s:
+    raise SystemExit("IAM boombox success marker not found; refusing unsafe history patch")
+pm.write_text(s, encoding="utf-8")
+
+packet = base / "net/PlayRequestPacket.java"
+ps = packet.read_text(encoding="utf-8")
+
+if "PacketDistributor" not in ps:
     marker = "import net.minecraftforge.network.NetworkEvent;\n"
-    if marker not in s:
-        raise SystemExit("NetworkEvent import not found; refusing unsafe patch")
-    s = s.replace(marker, marker + "import net.minecraftforge.network.PacketDistributor;\n", 1)
+    if marker not in ps:
+        raise SystemExit("NetworkEvent import not found; refusing unsafe packet patch")
+    ps = ps.replace(marker, marker + "import net.minecraftforge.network.PacketDistributor;\n", 1)
 
-if "new LibraryDataPacket(PlaybackManager.libraryJson())" not in s:
-    pattern = re.compile(
-        r"(?m)^(?P<indent>[ \t]*)(?:if\s*\(p\s*!=\s*null\)\s*)?"
-        r"PlaybackManager\.onPlayRequest\(p,\s*msg\.type,\s*msg\.arg,\s*msg\.volume\);\s*$"
-    )
-    match = pattern.search(s)
-    if not match:
-        raise SystemExit("PlaybackManager.onPlayRequest call shape not recognized; refusing unsafe patch")
-    indent = match.group("indent")
-    replacement = (
-        indent + "if (p != null) {\n"
-        + indent + "    PlaybackManager.onPlayRequest(p, msg.type, msg.arg, msg.volume);\n"
-        + indent + "    // PlaybackManager updates HISTORY synchronously on the server thread.\n"
-        + indent + "    // Send the new snapshot so the client's History tab cannot remain stale.\n"
-        + indent + "    dev.arkadievka.musicforall.MfaNet.CHANNEL.send(\n"
-        + indent + "            PacketDistributor.PLAYER.with(() -> p),\n"
-        + indent + "            new LibraryDataPacket(PlaybackManager.libraryJson()));\n"
-        + indent + "}"
-    )
-    s = s[:match.start()] + replacement + s[match.end():]
+# The GUI patch changes the handler to route file/IAM requests through the
+# boombox path. Send the updated library snapshot after the complete request.
+if "new LibraryDataPacket(PlaybackManager.libraryJson())" not in ps:
+    marker = """        if (p != null) {
+            if (msg.type == 1 || msg.type == 2) {
+                PlaybackManager.onBoomboxLibraryRequest(p, msg.type, msg.arg, msg.volume);
+            } else {
+                PlaybackManager.onPlayRequest(p, msg.type, msg.arg, msg.volume);
+            }
+        }"""
+    replacement = """        if (p != null) {
+            if (msg.type == 1 || msg.type == 2) {
+                PlaybackManager.onBoomboxLibraryRequest(p, msg.type, msg.arg, msg.volume);
+            } else {
+                PlaybackManager.onPlayRequest(p, msg.type, msg.arg, msg.volume);
+            }
+            // Refresh the client's History tab from the authoritative server snapshot.
+            dev.arkadievka.musicforall.MfaNet.CHANNEL.send(
+                    PacketDistributor.PLAYER.with(() -> p),
+                    new LibraryDataPacket(PlaybackManager.libraryJson()));
+        }"""
+    if marker not in ps:
+        raise SystemExit("GUI PlayRequestPacket handler marker not found; refusing unsafe sync patch")
+    ps = ps.replace(marker, replacement, 1)
 
-path.write_text(s, encoding="utf-8")
-print("Applied immediate history snapshot sync after play requests")
+packet.write_text(ps, encoding="utf-8")
+print("Recorded GUI boombox plays and synchronized the updated history snapshot")
