@@ -31,6 +31,7 @@ jobs:
           python3 scripts/add_secret_slot_command.py
           python3 scripts/add_secret_slot_iam_bridge.py
           python3 scripts/add_secret_slot_gui.py
+          python3 scripts/refresh_mfa_gui_layout.py
           python3 scripts/quiet_mfa_logging.py
           echo "=== QUIET LOGGING PATCH APPLIED ==="
 
