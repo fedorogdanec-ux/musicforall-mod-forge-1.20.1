@@ -17,7 +17,7 @@ def write(path, content):
 screen = client / "MfaScreen.java"
 s = read(screen)
 s, count = re.subn(
-    r'(clearHistoryBtn\s*=\s*addRenderableWidget\(Button\.builder\(Component\.literal\("Очистить историю"\).*?\.bounds\(x0 \+ 246, y0 \+)210(, 136, 22\)\.build\(\)\);)',
+    r'(clearHistoryBtn\s*=\s*addRenderableWidget\(.*?\.bounds\(x0 \+ 246, y0 \+)210(, 136, 22\)\.build\(\)\);)',
     r'\g<1>238\g<2>', s, count=1, flags=re.S
 )
 if count != 1:
