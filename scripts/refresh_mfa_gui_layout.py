@@ -49,13 +49,28 @@ s = s.replace(old, new)
 # Move the back hit area with the redesigned bottom edge.
 s = s.replace("my >= y0 + 238 && my <= y0 + 252", "my >= y0 + 256 && my <= y0 + 272")
 
-# Remove Minecraft's tiled dirt-texture screen background. Use a solid opaque
-# slate backdrop so translucent button fills and borders cannot show the dirt.
-old_bg = "        renderBackground(g);"
-new_bg = "        g.fill(0, 0, this.width, this.height, 0xFF151922);"
+# Keep Minecraft's normal translucent world backdrop. The dirt texture that
+# remains inside the list is handled separately by MfaList.renderBackground.
+old_bg = "        g.fill(0, 0, this.width, this.height, 0xFF151922);"
+new_bg = "        renderBackground(g);"
 if old_bg not in s:
-    raise SystemExit("MfaScreen background render marker missing")
+    raise SystemExit("MfaScreen solid background marker missing")
 s = s.replace(old_bg, new_bg, 1)
+
+# AbstractSelectionList draws the tiled dirt texture in its own viewport.
+# Disable only that list background; keep row text and selection rendering.
+list_marker = """        public void reset() {
+            this.clearEntries();"""
+list_patch = """        @Override
+        protected void renderBackground(GuiGraphics g) {
+            // Transparent list viewport: do not paint Minecraft's tiled dirt texture.
+        }
+
+        public void reset() {
+            this.clearEntries();"""
+if list_marker not in s:
+    raise SystemExit("MfaList reset marker missing")
+s = s.replace(list_marker, list_patch, 1)
 
 screen.write_text(s, encoding="utf-8")
 
