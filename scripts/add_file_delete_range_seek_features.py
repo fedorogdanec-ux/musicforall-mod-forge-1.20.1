@@ -486,6 +486,7 @@ if "private Button deleteBtn;" not in s:
     private int rangeConfirmMode = -1;
     private int rangeConfirmCount = 0;
     private long rangeConfirmUntil = 0L;
+    private boolean rangeGlassOpen = false;
     private int playbackPollTicks = 0;
 """, 1)
 
@@ -542,7 +543,19 @@ if "playbackPollTicks++" not in s:
 # Add range confirmation and delete/seek helpers before requestPlaylists.
 helpers = r'''
     private void requestRangeMode(int mode) {
-        int required = mode == 3 ? 2 : mode == 4 ? 3 : 1;
+        if (mode == 3) {
+            if (!rangeGlassOpen) {
+                rangeGlassOpen = true;
+                rangeConfirmMode = -1;
+                rangeConfirmCount = 0;
+                status = "Защитное стекло откинуто. Нажми 8k ещё раз для выбора";
+                return;
+            }
+            rangeGlassOpen = false;
+            selectRangeMode(mode);
+            return;
+        }
+        int required = mode == 4 ? 3 : 1;
         if (required == 1) {
             selectRangeMode(mode);
             return;
@@ -709,6 +722,24 @@ if "deleteBtn.visible = tab == 0" not in s:
             g.fill(bx - 1, by - 1, bx + active.getWidth() + 1, by + 1, 0xFF70B8FF);
             g.fill(bx - 1, by + active.getHeight() - 1, bx + active.getWidth() + 1,
                     by + active.getHeight() + 1, 0xFF70B8FF);
+            Button protectedButton = rangeButtons[3];
+            int gx = protectedButton.getX();
+            int gy = protectedButton.getY();
+            if (!rangeGlassOpen) {
+                // A visible translucent glass pane covers the 8k control until the first click.
+                g.fill(gx, gy, gx + protectedButton.getWidth(), gy + protectedButton.getHeight(), 0xAAB8DCEB);
+                g.fill(gx + 1, gy + 1, gx + protectedButton.getWidth() - 1, gy + 3, 0xDDF4FFFF);
+                g.fill(gx + 1, gy + protectedButton.getHeight() - 3,
+                        gx + protectedButton.getWidth() - 1, gy + protectedButton.getHeight() - 1, 0x6680A8C0);
+                g.drawCenteredString(this.font, "◇", gx + protectedButton.getWidth() / 2,
+                        gy + 5, 0xFF27445A);
+                if (mx >= gx && mx <= gx + protectedButton.getWidth()
+                        && my >= gy && my <= gy + protectedButton.getHeight()) {
+                    g.renderTooltip(this.font,
+                            Component.literal("Защита: 8192 блока. Нажми, чтобы откинуть стекло; затем нажми ещё раз."),
+                            mx, my);
+                }
+            }
         }"""
     if anchor not in s:
         raise SystemExit("MfaScreen render tail marker missing")
@@ -732,9 +763,10 @@ for filename in ("README.md", "BUILD_STATUS.md"):
             content += ("\n\n" + heading + "\n\n"
                 "The History clear button is moved below the Secret Slot control. The Files tab has a confirmation-protected "
                 "delete action; the server refuses deletion while a file is playing or referenced by an IAM music entry, "
-                "then removes only the selected MFA upload and its library record. Per-player range modes are 128, 256, "
-                "512, 1024 and 2048 blocks; 1024 requires two presses and 2048 requires three. The current IAM boombox "
-                "seek slider polls the authoritative server position and uses IAM's setMusicPositionAndRestart API. "
+                "then removes only the selected MFA upload and its library record. Per-player range modes are 1024, 2048, "
+                "4096, 8192 and 16384 blocks; 8192 is covered by a visible glass pane with a hover warning and requires "
+                "one click to uncover and a second to select. 16384 requires three clicks and a separate confirmation. "
+                "The IAM boombox seek slider polls the authoritative server position and uses IAM's seek API. "
                 "Runtime performance and multiplayer synchronization still require in-game testing.\n")
             write(path, content)
 
