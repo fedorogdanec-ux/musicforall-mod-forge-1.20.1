@@ -1,3 +1,4 @@
+# Retry build after removing an unsupported AbstractSelectionList override.
 name: Build Music For All - GUI Refresh
 on:
   workflow_dispatch:
@@ -13,7 +14,6 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
       - name: Extract v11 baseline and apply patches
         run: |
           echo "=== V11 SOURCE ZIP ==="
@@ -33,22 +33,18 @@ jobs:
           python3 scripts/quiet_mfa_logging.py
           python3 scripts/add_mfa_long_range_ringer.py
           python3 scripts/polish_mfa_history_and_background.py
-
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.8'
-
       - name: Build mod
         working-directory: extracted/mfa_work
         run: gradle --no-daemon build
-
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
