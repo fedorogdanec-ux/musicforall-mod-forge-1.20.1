@@ -39,7 +39,7 @@ import net.minecraft.server.level.ServerPlayer;
 public final class MfaRangeStorage {
     private static final String ROOT = "musicforall";
     private static final String MODE = "boombox_range_mode";
-    private static final int[] RANGES = {128, 256, 512, 1024, 2048};
+    private static final int[] RANGES = {1024, 2048, 4096, 8192, 16384};
 
     private MfaRangeStorage() {}
 
@@ -47,7 +47,7 @@ public final class MfaRangeStorage {
         CompoundTag persistent = player.getPersistentData();
         if (!persistent.contains(ROOT, CompoundTag.TAG_COMPOUND)) return 3;
         int mode = persistent.getCompound(ROOT).getInt(MODE);
-        return mode >= 0 && mode < RANGES.length ? mode : 3;
+        return mode >= 0 && mode < RANGES.length ? mode : 0;
     }
 
     public static int getRange(ServerPlayer player) {
@@ -447,7 +447,7 @@ if "public static volatile long playbackDurationMs" not in c:
     public static volatile long playbackDurationMs = 0L;
     public static volatile long playbackPositionMs = 0L;
     public static volatile boolean playbackPlaying = false;
-    public static volatile int rangeMode = 3;
+    public static volatile int rangeMode = 0;
 
     public static void receivePlaybackState(String name, long durationMs, long positionMs,
                                             boolean playing, int mode) {
@@ -455,7 +455,7 @@ if "public static volatile long playbackDurationMs" not in c:
         playbackDurationMs = Math.max(0L, durationMs);
         playbackPositionMs = Math.max(0L, positionMs);
         playbackPlaying = playing;
-        rangeMode = mode >= 0 && mode <= 4 ? mode : 3;
+        rangeMode = mode >= 0 && mode <= 4 ? mode : 0;
         MfaScreen scr = lastScreen;
         if (scr != null) scr.refreshPlaybackState();
     }
@@ -500,7 +500,7 @@ if count != 1:
 s = s.replace("volumeBox.setMaxLength(8);", "volumeBox.setMaxLength(5);", 1)
 
 range_ui = """
-        String[] rangeLabels = {"128", "256", "512", "1k", "2k"};
+        String[] rangeLabels = {"1k", "2k", "4k", "8k", "16k"};
         for (int i = 0; i < rangeButtons.length; i++) {
             final int mode = i;
             rangeButtons[i] = addRenderableWidget(Button.builder(Component.literal(rangeLabels[i]),
@@ -553,17 +553,29 @@ helpers = r'''
             rangeConfirmCount = 1;
             rangeConfirmUntil = now + 2500L;
             status = mode == 3
-                    ? "Нажми 1024 ещё раз для выбора"
-                    : "Нажми 2048 ещё 2 раза для выбора";
+                    ? "Нажми 8192 ещё раз для выбора"
+                    : "Нажми 16k ещё 2 раза для выбора";
             return;
         }
         rangeConfirmCount++;
         if (rangeConfirmCount >= required) {
             rangeConfirmMode = -1;
             rangeConfirmCount = 0;
+            if (mode == 4) {
+                this.minecraft.setScreen(new ConfirmScreen(yes -> {
+                    if (yes) {
+                        selectRangeMode(mode);
+                    } else {
+                        status = "Выбор 16k отменён";
+                    }
+                    this.minecraft.setScreen(this);
+                }, Component.literal("Внимание: экстремальная дальность"),
+                        Component.literal("Дальность 16 384 блока может значительно увеличить нагрузку на сервер и сеть. Включить режим?")));
+                return;
+            }
             selectRangeMode(mode);
         } else {
-            status = "Нажми 2048 ещё раз для подтверждения";
+            status = "Нажми 16k ещё раз для подтверждения";
         }
     }
 
@@ -572,7 +584,7 @@ helpers = r'''
         rangeConfirmCount = 0;
         MfaClient.rangeMode = mode;
         MfaNet.CHANNEL.sendToServer(new RangeModePacket(mode));
-        int[] values = {128, 256, 512, 1024, 2048};
+        int[] values = {1024, 2048, 4096, 8192, 16384};
         status = "Дальность звука: " + values[mode] + " блоков";
     }
 
