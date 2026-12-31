@@ -92,7 +92,7 @@ if "ConfirmScreen" not in s:
                   "import net.minecraft.client.gui.screens.Screen;\nimport net.minecraft.client.gui.screens.ConfirmScreen;\n", 1)
 if "private Button clearHistoryBtn;" not in s:
     import re
-    declaration = "    private Button playBtn, stopBtn, refreshBtn, chooseBtn, uploadBtn, urlBtn, backBtn;"
+    declaration = "    private Button playBtn, stopBtn, refreshBtn, chooseBtn, uploadBtn, urlBtn, backBtn, secretBtn;"
     replacement = declaration + "\n    private Button clearHistoryBtn;"
     if declaration not in s:
         raise SystemExit("MfaScreen Button field declaration not found")
