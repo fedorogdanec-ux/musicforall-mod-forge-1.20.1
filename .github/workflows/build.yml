@@ -1,4 +1,4 @@
-# Retry build after removing an unsupported AbstractSelectionList override.
+# Retry build after removing an unsupported AbstractSelectionList override. Ensure history sync patch is included.
 name: Build Music For All - GUI Refresh
 on:
   workflow_dispatch:
