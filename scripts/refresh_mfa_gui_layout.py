@@ -53,9 +53,10 @@ s = s.replace("my >= y0 + 238 && my <= y0 + 252", "my >= y0 + 256 && my <= y0 + 
 # remains inside the list is handled separately by MfaList.renderBackground.
 old_bg = "        g.fill(0, 0, this.width, this.height, 0xFF151922);"
 new_bg = "        renderBackground(g);"
-if old_bg not in s:
-    raise SystemExit("MfaScreen solid background marker missing")
-s = s.replace(old_bg, new_bg, 1)
+if old_bg in s:
+    s = s.replace(old_bg, new_bg, 1)
+elif new_bg not in s:
+    raise SystemExit("MfaScreen background marker missing")
 
 # AbstractSelectionList draws the tiled dirt texture in its own viewport.
 # Disable only that list background; keep row text and selection rendering.
