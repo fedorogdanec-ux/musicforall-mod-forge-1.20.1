@@ -32,7 +32,7 @@ public final class MfaLongRangeBoomboxEntityRinger extends BoomboxEntityRinger i
 
 pm = server / "PlaybackManager.java"
 s = pm.read_text(encoding="utf-8")
-pattern = r"new (?:dev\\.felnull\\.imp\\.item\\.)?BoomboxEntityRinger\\("
+pattern = r"new (?:dev\.felnull\.imp\.item\.)?BoomboxEntityRinger\\("
 count = len(re.findall(pattern, s))
 if count == 0:
     raise SystemExit("Native IAM ringer constructor marker missing; refusing to build without applying MFA range")
