@@ -92,10 +92,7 @@ if "ConfirmScreen" not in s:
                   "import net.minecraft.client.gui.screens.Screen;\nimport net.minecraft.client.gui.screens.ConfirmScreen;\n", 1)
 s = s.replace("private Button playBtn, stopBtn, refreshBtn, chooseBtn, uploadBtn, urlBtn, backBtn;",
               "private Button playBtn, stopBtn, refreshBtn, chooseBtn, uploadBtn, urlBtn, backBtn, clearHistoryBtn;", 1)
-anchor = """        uploadBtn = addRenderableWidget(Button.builder(Component.literal("Загрузить"), b -> startUpload())
-                .bounds(x0 + 214, y0 + 174, 120, 20).build());
-        uploadBtn.visible = (tab == 2);
-"""
+anchor = """        uploadBtn.visible = (tab == 2);"""
 insert = anchor + """
         clearHistoryBtn = addRenderableWidget(Button.builder(Component.literal("Очистить историю"), b -> {
                     this.minecraft.setScreen(new ConfirmScreen(yes -> {
@@ -106,7 +103,7 @@ insert = anchor + """
                         this.minecraft.setScreen(this);
                     }, Component.literal("Очистить историю?"),
                             Component.literal("Будут удалены только записи прослушивания. Музыка и плейлисты останутся.")));
-                }).bounds(x0 + 214, y0 + 174, 120, 20).build());
+                }).bounds(x0 + 246, y0 + 210, 136, 22).build());
         clearHistoryBtn.visible = (tab == 3);
 """
 if "clearHistoryBtn = addRenderableWidget" not in s:
