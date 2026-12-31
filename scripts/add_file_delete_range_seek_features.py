@@ -619,7 +619,7 @@ helpers = r'''
         }
 
         @Override
-        protected void onClick(double mouseX, double mouseY) {
+        public void onClick(double mouseX, double mouseY) {
             dragging = true;
             moved = true;
             setFromMouse(mouseX);
