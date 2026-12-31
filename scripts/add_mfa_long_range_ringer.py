@@ -37,7 +37,40 @@ count = len(re.findall(pattern, s))
 if count == 0:
     raise SystemExit("Native IAM ringer constructor marker missing; refusing to build without applying MFA range")
 s = re.sub(pattern, "new MfaLongRangeBoomboxEntityRinger(", s)
+
+# Existing IAM ringer instances may already be registered under the stable UUID.
+# Replace the map entry before restarting so IAM rebuilds its player state using
+# the MFA subclass rather than restarting an older native ringer.
+s, restart_count = re.subn(
+    r"(?m)^([ \\t]*)manager\\.restartRinger\\(([^\\n]+), ringerId\\);",
+    lambda m: (
+        m.group(1) + "manager.getMusicRing(" + m.group(2) + ").getRingers().put(ringerId, "
+        + "new MfaLongRangeBoomboxEntityRinger(p, ringerId));\\n"
+        + m.group(0)
+    ),
+    s
+)
+if restart_count == 0:
+    raise SystemExit("No IAM ringer restart sites found; refusing to leave old native ringers active")
 pm.write_text(s, encoding="utf-8")
+
+# AbstractSelectionList paints the dirt texture in renderListBackground,
+# not renderBackground. Override the actual list-viewport hook.
+screen = java / "client/MfaScreen.java"
+gui = screen.read_text(encoding="utf-8")
+old_list_bg = """        @Override
+        protected void renderBackground(GuiGraphics g) {
+            // Transparent list viewport: do not paint Minecraft's tiled dirt texture.
+        }"""
+new_list_bg = """        @Override
+        protected void renderListBackground(GuiGraphics g) {
+            // Transparent list viewport: do not paint Minecraft's tiled dirt texture.
+        }"""
+if old_list_bg in gui:
+    gui = gui.replace(old_list_bg, new_list_bg, 1)
+elif new_list_bg not in gui:
+    raise SystemExit("MfaList background override marker missing")
+screen.write_text(gui, encoding="utf-8")
 
 for filename in ("README.md", "BUILD_STATUS.md"):
     path = root / filename
