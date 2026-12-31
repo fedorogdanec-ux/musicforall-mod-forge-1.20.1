@@ -1,4 +1,4 @@
-# Feature batch build — agreed 1k–16k range modes and guarded 16k confirmation.
+# Feature batch build — 1k–16k modes, visible glass guard at 8k and guarded 16k confirmation.
 name: Build Music For All - Feature Batch
 on:
   workflow_dispatch:
