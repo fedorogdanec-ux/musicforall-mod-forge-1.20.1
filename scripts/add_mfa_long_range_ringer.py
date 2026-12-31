@@ -1,4 +1,5 @@
 from pathlib import Path
+import re
 
 root = Path("extracted/mfa_work")
 java = root / "src/main/java/dev/arkadievka/musicforall"
@@ -31,12 +32,11 @@ public final class MfaLongRangeBoomboxEntityRinger extends BoomboxEntityRinger i
 
 pm = server / "PlaybackManager.java"
 s = pm.read_text(encoding="utf-8")
-old = "new dev.felnull.imp.item.BoomboxEntityRinger(p, ringerId)"
-new = "new MfaLongRangeBoomboxEntityRinger(p, ringerId)"
-count = s.count(old)
+pattern = r"new (?:dev\\.felnull\\.imp\\.item\\.)?BoomboxEntityRinger\\("
+count = len(re.findall(pattern, s))
 if count == 0:
     raise SystemExit("Native IAM ringer constructor marker missing; refusing to build without applying MFA range")
-s = s.replace(old, new)
+s = re.sub(pattern, "new MfaLongRangeBoomboxEntityRinger(", s)
 pm.write_text(s, encoding="utf-8")
 
 for filename in ("README.md", "BUILD_STATUS.md"):
