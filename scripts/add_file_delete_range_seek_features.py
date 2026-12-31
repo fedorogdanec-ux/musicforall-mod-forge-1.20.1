@@ -13,7 +13,7 @@ def read(path):
 def write(path, content):
     path.write_text(content, encoding="utf-8")
 
-# 1) Move the History clear button away from the Secret Slot button.
+# 1) Place the History clear button above the Secret Slot button.
 screen = client / "MfaScreen.java"
 s = read(screen)
 start = s.find("clearHistoryBtn = addRenderableWidget")
@@ -23,7 +23,7 @@ end = s.find("clearHistoryBtn.visible", start)
 if end < 0:
     raise SystemExit("History clear button visibility marker not found")
 block = s[start:end]
-block, count = re.subn(r"\.bounds\([^)]*\)", ".bounds(x0 + 246, y0 + 238, 136, 22)", block, count=1)
+block, count = re.subn(r"\.bounds\([^)]*\)", ".bounds(x0 + 246, y0 + 150, 136, 22)", block, count=1)
 if count != 1:
     raise SystemExit("Could not safely update History clear button bounds")
 s = s[:start] + block + s[end:]
