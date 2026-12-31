@@ -27,6 +27,7 @@ block, count = re.subn(r"\.bounds\([^)]*\)", ".bounds(x0 + 246, y0 + 238, 136, 2
 if count != 1:
     raise SystemExit("Could not safely update History clear button bounds")
 s = s[:start] + block + s[end:]
+write(screen, s)
 
 # 2) Persistent per-player range mode. Mode 3 preserves the existing 1024-block behavior.
 range_storage = server / "MfaRangeStorage.java"
