@@ -44,10 +44,10 @@ for filename in ("README.md", "BUILD_STATUS.md"):
     if path.exists():
         content = path.read_text(encoding="utf-8")
         note = (
-            "\\n\\n## MFA extended listening range\\n\\n"
+            "\n\n## MFA extended listening range\n\n"
             "MFA's dedicated IAM-compatible boombox ringer overrides only the listening radius to 512 blocks. "
             "The normal IAM volume value and audio gain are not increased, and ordinary IAM boomboxes keep their native range. "
-            "The range is dimension-local and runtime testing is required.\\n"
+            "The range is dimension-local and runtime testing is required.\n"
         )
         if "## MFA extended listening range" not in content:
             path.write_text(content + note, encoding="utf-8")
