@@ -49,6 +49,14 @@ s = s.replace(old, new)
 # Move the back hit area with the redesigned bottom edge.
 s = s.replace("my >= y0 + 238 && my <= y0 + 252", "my >= y0 + 256 && my <= y0 + 272")
 
+# Remove Minecraft's tiled dirt-texture screen background. Use a solid opaque
+# slate backdrop so translucent button fills and borders cannot show the dirt.
+old_bg = "        renderBackground(g);"
+new_bg = "        g.fill(0, 0, this.width, this.height, 0xFF151922);"
+if old_bg not in s:
+    raise SystemExit("MfaScreen background render marker missing")
+s = s.replace(old_bg, new_bg, 1)
+
 screen.write_text(s, encoding="utf-8")
 
 for filename in ("README.md", "BUILD_STATUS.md"):
