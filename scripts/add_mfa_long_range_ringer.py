@@ -76,7 +76,7 @@ if "this.setRenderBackground(false);" not in gui:
     ctor_marker = "this.parent = parent;"
     if ctor_marker not in gui:
         raise SystemExit("MfaList constructor marker missing")
-    gui = gui.replace(ctor_marker, ctor_marker + "\\n            this.setRenderBackground(false);", 1)
+    gui = gui.replace(ctor_marker, ctor_marker + "\n            this.setRenderBackground(false);", 1)
 screen.write_text(gui, encoding="utf-8")
 
 for filename in ("README.md", "BUILD_STATUS.md"):
