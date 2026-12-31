@@ -20,6 +20,11 @@ s = http.read_text(encoding="utf-8")
 s = re.sub(r'\s*System\.out\.println\("\[MFA-HTTP-DIAG\].*?;\s*', "\n", s, flags=re.S)
 s = re.sub(r'\s*System\.err\.println\("\[MFA-HTTP-DIAG\].*?;\s*', "\n", s, flags=re.S)
 s = s.replace("            ex.printStackTrace(System.err);", "")
+# The HTTP diagnostic patch may change indentation; remove the stack trace call
+# independent of whitespace so expected client disconnects never dump full traces.
+s = re.sub(r"(?m)^[ \\t]*[A-Za-z_$][\\w$]*\\.printStackTrace\\(System\\.err\\);[ \\t]*\\n?", "", s)
+if "printStackTrace(System.err)" in s:
+    raise SystemExit("HTTP stack-trace suppression did not match")
 http.write_text(s, encoding="utf-8")
 
 pm = base / "server/PlaybackManager.java"
