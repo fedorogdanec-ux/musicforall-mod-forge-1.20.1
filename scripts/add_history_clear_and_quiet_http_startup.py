@@ -108,7 +108,7 @@ insert = anchor + """
                         this.minecraft.setScreen(this);
                     }, Component.literal("Очистить историю?"),
                             Component.literal("Будут удалены только записи прослушивания. Музыка и плейлисты останутся.")));
-                }).bounds(x0 + 246, y0 + 210, 136, 22).build());
+                }).bounds(x0 + 246, y0 + 238, 136, 22).build());
         clearHistoryBtn.visible = (tab == 3);
 """
 if "clearHistoryBtn = addRenderableWidget" not in s:
