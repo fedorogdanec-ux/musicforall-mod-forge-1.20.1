@@ -42,10 +42,10 @@ s = re.sub(pattern, "new MfaLongRangeBoomboxEntityRinger(", s)
 # Replace the map entry before restarting so IAM rebuilds its player state using
 # the MFA subclass rather than restarting an older native ringer.
 s, restart_count = re.subn(
-    r"(?m)^([ \\t]*)manager\\.restartRinger\\(([^\\n]+), ringerId\\);",
+    r"(?m)^([ \t]*)manager\.restartRinger\(([^\n]+), ringerId\);",
     lambda m: (
         m.group(1) + "manager.getMusicRing(" + m.group(2) + ").getRingers().put(ringerId, "
-        + "new MfaLongRangeBoomboxEntityRinger(p, ringerId));\\n"
+        + "new MfaLongRangeBoomboxEntityRinger(p, ringerId));\n"
         + m.group(0)
     ),
     s
