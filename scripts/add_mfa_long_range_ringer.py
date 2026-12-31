@@ -63,13 +63,20 @@ old_list_bg = """        @Override
             // Transparent list viewport: do not paint Minecraft's tiled dirt texture.
         }"""
 new_list_bg = """        @Override
-        protected void renderListBackground(GuiGraphics g) {
+        protected void renderBackground(GuiGraphics g) {
             // Transparent list viewport: do not paint Minecraft's tiled dirt texture.
         }"""
 if old_list_bg in gui:
     gui = gui.replace(old_list_bg, new_list_bg, 1)
 elif new_list_bg not in gui:
     raise SystemExit("MfaList background override marker missing")
+
+# Disable AbstractSelectionList's built-in dirt background flag explicitly.
+if "this.setRenderBackground(false);" not in gui:
+    ctor_marker = "this.parent = parent;"
+    if ctor_marker not in gui:
+        raise SystemExit("MfaList constructor marker missing")
+    gui = gui.replace(ctor_marker, ctor_marker + "\\n            this.setRenderBackground(false);", 1)
 screen.write_text(gui, encoding="utf-8")
 
 for filename in ("README.md", "BUILD_STATUS.md"):
