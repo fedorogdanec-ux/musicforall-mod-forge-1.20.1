@@ -16,12 +16,17 @@ def write(path, content):
 # 1) Move the History clear button away from the Secret Slot button.
 screen = client / "MfaScreen.java"
 s = read(screen)
-s, count = re.subn(
-    r'(clearHistoryBtn\s*=\s*addRenderableWidget\(.*?\.bounds\(x0 \+ 246, y0 \+)210(, 136, 22\)\.build\(\)\);)',
-    r'\g<1>238\g<2>', s, count=1, flags=re.S
-)
+start = s.find("clearHistoryBtn = addRenderableWidget")
+if start < 0:
+    raise SystemExit("History clear button declaration not found")
+end = s.find("clearHistoryBtn.visible", start)
+if end < 0:
+    raise SystemExit("History clear button visibility marker not found")
+block = s[start:end]
+block, count = re.subn(r"\.bounds\([^)]*\)", ".bounds(x0 + 246, y0 + 238, 136, 22)", block, count=1)
 if count != 1:
-    raise SystemExit("Could not locate the History clear button bounds safely")
+    raise SystemExit("Could not safely update History clear button bounds")
+s = s[:start] + block + s[end:]
 
 # 2) Persistent per-player range mode. Mode 3 preserves the existing 1024-block behavior.
 range_storage = server / "MfaRangeStorage.java"
