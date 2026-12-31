@@ -92,9 +92,11 @@ if "ConfirmScreen" not in s:
                   "import net.minecraft.client.gui.screens.Screen;\nimport net.minecraft.client.gui.screens.ConfirmScreen;\n", 1)
 if "private Button clearHistoryBtn;" not in s:
     import re
-    s, count = re.subn(r"(?m)^(\\s*)private Button ", r"\\1private Button clearHistoryBtn;\\n\\1private Button ", s, count=1)
-    if count != 1:
+    declaration = "    private Button playBtn, stopBtn, refreshBtn, chooseBtn, uploadBtn, urlBtn, backBtn;"
+    replacement = declaration + "\n    private Button clearHistoryBtn;"
+    if declaration not in s:
         raise SystemExit("MfaScreen Button field declaration not found")
+    s = s.replace(declaration, replacement, 1)
 anchor = """        uploadBtn.visible = (tab == 2);"""
 insert = anchor + """
         clearHistoryBtn = addRenderableWidget(Button.builder(Component.literal("Очистить историю"), b -> {
