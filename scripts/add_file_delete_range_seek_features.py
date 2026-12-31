@@ -761,7 +761,7 @@ for filename in ("README.md", "BUILD_STATUS.md"):
         heading = "## Feature batch: safe file deletion, range modes and seek"
         if heading not in content:
             content += ("\n\n" + heading + "\n\n"
-                "The History clear button is moved below the Secret Slot control. The Files tab has a confirmation-protected "
+                "The History clear button is moved above the Secret Slot control. The Files tab has a confirmation-protected "
                 "delete action; the server refuses deletion while a file is playing or referenced by an IAM music entry, "
                 "then removes only the selected MFA upload and its library record. Per-player range modes are 1024, 2048, "
                 "4096, 8192 and 16384 blocks; 8192 is covered by a visible glass pane with a hover warning and requires "
