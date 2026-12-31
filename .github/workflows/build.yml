@@ -1,4 +1,4 @@
-# Retry build with robust history sync patch matching.
+# Feature batch build — retry after seek slider access fix.
 name: Build Music For All - Feature Batch
 on:
   workflow_dispatch:
