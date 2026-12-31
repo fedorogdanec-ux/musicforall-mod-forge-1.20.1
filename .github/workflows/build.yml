@@ -36,6 +36,7 @@ jobs:
           python3 scripts/sync_history_after_play.py
           python3 scripts/add_history_clear_and_quiet_http_startup.py
           python3 scripts/add_file_delete_range_seek_features.py
+          python3 scripts/fix_mp3_duration_frame_count.py
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
