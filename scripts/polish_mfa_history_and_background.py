@@ -25,8 +25,8 @@ if old in s:
 elif new not in s:
     raise SystemExit("History rendering block not found; refusing unsafe replacement")
 
-# Remove the list widget's tiled dirt layer while retaining the world's normal
-# translucent screen backdrop and all list rows/selection rendering.
+# Disable only the list viewport background. refresh_mfa_gui_layout.py already
+# supplies the supported renderBackground(GuiGraphics) override.
 ctor = """            super(mc, width, height, top, bottom, 18);
             this.parent = parent;"""
 ctor_new = """            super(mc, width, height, top, bottom, 18);
@@ -38,19 +38,15 @@ if ctor in s:
 elif "this.setRenderBackground(false);" not in s:
     raise SystemExit("MfaList constructor marker not found")
 
-marker = """        @Override
-        public int getRowWidth() {"""
-patch = """        @Override
+bad = """        @Override
         protected void renderListBackground(GuiGraphics g) {
             // Keep the game world visible behind the list; no tiled dirt texture.
         }
 
-        @Override
-        public int getRowWidth() {"""
-if marker in s:
-    s = s.replace(marker, patch, 1)
-elif "protected void renderListBackground(GuiGraphics g)" not in s:
-    raise SystemExit("MfaList render insertion marker not found")
+"""
+s = s.replace(bad, "")
+if "protected void renderListBackground(GuiGraphics g)" in s:
+    raise SystemExit("Unsupported renderListBackground override remains")
 
 screen.write_text(s, encoding="utf-8")
 
