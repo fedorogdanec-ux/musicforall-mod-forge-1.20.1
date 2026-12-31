@@ -17,7 +17,7 @@ import net.minecraft.world.entity.Entity;
 import java.util.UUID;
 
 public final class MfaLongRangeBoomboxEntityRinger extends BoomboxEntityRinger implements IBoomboxRinger {
-    public static final float RANGE_BLOCKS = 512.0F;
+    public static final float RANGE_BLOCKS = 1024.0F;
 
     public MfaLongRangeBoomboxEntityRinger(Entity entity, UUID uuid) {
         super(entity, uuid);
@@ -86,11 +86,11 @@ for filename in ("README.md", "BUILD_STATUS.md"):
         content = path.read_text(encoding="utf-8")
         note = (
             "\n\n## MFA extended listening range\n\n"
-            "MFA's dedicated IAM-compatible boombox ringer overrides only the listening radius to 512 blocks. "
+            "MFA's dedicated IAM-compatible boombox ringer overrides only the listening radius to 1024 blocks. "
             "The normal IAM volume value and audio gain are not increased, and ordinary IAM boomboxes keep their native range. "
             "The range is dimension-local and runtime testing is required.\n"
         )
         if "## MFA extended listening range" not in content:
             path.write_text(content + note, encoding="utf-8")
 
-print(f"Applied 512-block listening range to {count} MFA ringer creation site(s)")
+print(f"Applied 1024-block listening range to {count} MFA ringer creation site(s)")

@@ -90,3 +90,195 @@ for filename in ("README.md", "BUILD_STATUS.md"):
             path.write_text(content + note, encoding="utf-8")
 
 print("Applied first-pass MFA GUI layout refresh")
+
+
+# IAM playlist navigation and automatic asynchronous track loading.
+# This code runs after the layout refresh so it patches the final MfaScreen.
+import re
+playlist_screen = Path("extracted/mfa_work/src/main/java/dev/arkadievka/musicforall/client/MfaScreen.java")
+ps = playlist_screen.read_text(encoding="utf-8")
+
+if "private boolean waitingForPlaylistTracks" not in ps:
+    marker = "    private int playlistWaitTicks = 0;"
+    addition = marker + "\n    private boolean waitingForPlaylistTracks = false;\n    private int playlistTrackWaitTicks = 0;"
+    if marker not in ps:
+        raise SystemExit("Playlist wait field marker missing")
+    ps = ps.replace(marker, addition, 1)
+
+old_tab = """                tab = t;
+                playlistSel = null;
+                rebuild();"""
+new_tab = """                tab = t;
+                playlistSel = null;
+                waitingForPlaylists = false;
+                waitingForPlaylistTracks = false;
+                rebuild();"""
+if old_tab in ps:
+    ps = ps.replace(old_tab, new_tab, 1)
+elif new_tab not in ps:
+    raise SystemExit("Tab switch marker missing")
+
+if "private void requestPlaylistTracks(UUID id)" not in ps:
+    marker = "    private void requestPlaylists() {"
+    helper = """    private void requestPlaylistTracks(UUID id) {
+        MusicSyncManager manager = MusicSyncManager.getInstance();
+        // Force IAM to refresh this playlist's tracks and request them asynchronously.
+        manager.reset();
+        waitingForPlaylists = false;
+        waitingForPlaylistTracks = true;
+        playlistTrackWaitTicks = 0;
+        status = "Загружаем треки плейлиста IAM...";
+        manager.getMusics(id);
+    }
+
+    private void openPlaylist(UUID id) {
+        if (id == null) return;
+        playlistSel = id;
+        requestPlaylistTracks(id);
+        rebuild();
+    }
+
+"""
+    if marker not in ps:
+        raise SystemExit("requestPlaylists insertion marker missing")
+    ps = ps.replace(marker, helper + marker, 1)
+
+tick_pattern = r"    @Override\n    public void tick\(\) \{.*?\n    \}\n\n    private void rebuild\(\)"
+tick_replacement = """    @Override
+    public void tick() {
+        super.tick();
+        if (tab != 1) return;
+
+        MusicSyncManager manager = MusicSyncManager.getInstance();
+        if (playlistSel == null) {
+            if (!waitingForPlaylists) return;
+            playlistWaitTicks++;
+            List<MusicPlayList> playlists = manager.getMyPlayList();
+            if (playlists != null) {
+                waitingForPlaylists = false;
+                status = playlists.isEmpty() ? "В IAM пока нет плейлистов"
+                        : "Плейлисты IAM загружены: " + playlists.size();
+                reloadList();
+            } else if (playlistWaitTicks > 200) {
+                waitingForPlaylists = false;
+                status = "Не удалось получить плейлисты IAM. Проверь подключение и IAM.";
+            }
+            return;
+        }
+
+        if (!waitingForPlaylistTracks) return;
+        playlistTrackWaitTicks++;
+        List<Music> tracks = manager.getMusics(playlistSel);
+        if (tracks != null) {
+            waitingForPlaylistTracks = false;
+            status = tracks.isEmpty() ? "В этом плейлисте нет треков"
+                    : "Треки плейлиста загружены: " + tracks.size();
+            reloadList();
+        } else if (playlistTrackWaitTicks > 200) {
+            waitingForPlaylistTracks = false;
+            status = "Не удалось получить треки плейлиста IAM. Нажми «Обновить» для повтора.";
+        }
+    }
+
+    private void rebuild()"""
+ps, tick_count = re.subn(tick_pattern, tick_replacement, ps, count=1, flags=re.S)
+if tick_count != 1:
+    raise SystemExit("Could not replace playlist asynchronous tick handler")
+
+old_refresh = """                    if (tab == 1 && playlistSel == null) {
+                        requestPlaylists();
+                    } else {
+                        reloadList();
+                    }"""
+new_refresh = """                    if (tab == 1 && playlistSel == null) {
+                        requestPlaylists();
+                    } else if (tab == 1 && playlistSel != null) {
+                        requestPlaylistTracks(playlistSel);
+                        reloadList();
+                    } else {
+                        reloadList();
+                    }"""
+if old_refresh in ps:
+    ps = ps.replace(old_refresh, new_refresh, 1)
+elif new_refresh not in ps:
+    raise SystemExit("Refresh button handler marker missing")
+
+old_play = """        } else {
+            playlistSel = e.playlistUuid;
+            rebuild();
+        }"""
+new_play = """        } else {
+            openPlaylist(e.playlistUuid);
+        }"""
+if old_play in ps:
+    ps = ps.replace(old_play, new_play, 1)
+elif new_play not in ps:
+    raise SystemExit("Playlist Play action marker missing")
+
+old_tracks = """                List<Music> ms = MusicSyncManager.getInstance().getMusics(playlistSel);
+                if (ms != null)
+                    for (Music m : ms)
+                        list.entries.add(new MfaList.Entry(list, new PlayRequestPacket((byte) 2, m.getUuid().toString(), 1f), null, m.getName()));"""
+new_tracks = """                List<Music> ms = MusicSyncManager.getInstance().getMusics(playlistSel);
+                if (ms != null) {
+                    waitingForPlaylistTracks = false;
+                    status = ms.isEmpty() ? "В этом плейлисте нет треков"
+                            : "Треки плейлиста загружены: " + ms.size();
+                    for (Music m : ms)
+                        list.entries.add(new MfaList.Entry(list, new PlayRequestPacket((byte) 2, m.getUuid().toString(), 1f), null, m.getName()));
+                }"""
+if old_tracks in ps:
+    ps = ps.replace(old_tracks, new_tracks, 1)
+elif new_tracks not in ps:
+    raise SystemExit("Playlist tracks rendering marker missing")
+
+old_back = """            playlistSel = null;
+            rebuild();
+            return true;"""
+new_back = """            playlistSel = null;
+            waitingForPlaylistTracks = false;
+            rebuild();
+            return true;"""
+if old_back in ps:
+    ps = ps.replace(old_back, new_back, 1)
+elif new_back not in ps:
+    raise SystemExit("Playlist back-navigation marker missing")
+
+old_click = """                if (l != null) {
+                    for (MfaList.Entry e : l.entries) e.selected = false;
+                    this.selected = true;
+                    l.current = this;
+                }
+                return true;"""
+new_click = """                if (l != null) {
+                    if (this.playlistUuid != null) {
+                        l.parent.openPlaylist(this.playlistUuid);
+                        return true;
+                    }
+                    for (MfaList.Entry e : l.entries) e.selected = false;
+                    this.selected = true;
+                    l.current = this;
+                }
+                return true;"""
+if old_click in ps:
+    ps = ps.replace(old_click, new_click, 1)
+elif new_click not in ps:
+    raise SystemExit("Playlist row click marker missing")
+
+playlist_screen.write_text(ps, encoding="utf-8")
+
+for filename in ("README.md", "BUILD_STATUS.md"):
+    path = Path("extracted/mfa_work") / filename
+    if path.exists():
+        content = path.read_text(encoding="utf-8")
+        note = (
+            "\n\n## IAM playlist navigation and automatic track loading\n\n"
+            "A single click on an IAM playlist opens it directly. The client requests tracks automatically "
+            "and waits for the asynchronous IAM response before filling the list; Play and Refresh are no "
+            "longer required for normal navigation. Refresh remains available as a retry action. Runtime "
+            "testing with populated and slow-loading playlists is required.\n"
+        )
+        if "## IAM playlist navigation and automatic track loading" not in content:
+            path.write_text(content + note, encoding="utf-8")
+
+print("Enabled direct playlist opening and automatic asynchronous track loading")
