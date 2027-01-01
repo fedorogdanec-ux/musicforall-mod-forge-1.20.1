@@ -73,6 +73,21 @@ if list_marker not in s:
     raise SystemExit("MfaList reset marker missing")
 s = s.replace(list_marker, list_patch, 1)
 
+# Shift only the vertical scrollbar left by about 1.5 pause-button widths.
+scrollbar_marker = """        public int getRowWidth() {
+            return this.width - 12;
+        }
+"""
+scrollbar_patch = scrollbar_marker + """
+        @Override
+        public int getScrollbarPosition() {
+            return super.getScrollbarPosition() - 39;
+        }
+"""
+if scrollbar_marker not in s:
+    raise SystemExit("MfaList getRowWidth marker missing")
+s = s.replace(scrollbar_marker, scrollbar_patch, 1)
+
 screen.write_text(s, encoding="utf-8")
 
 for filename in ("README.md", "BUILD_STATUS.md"):
