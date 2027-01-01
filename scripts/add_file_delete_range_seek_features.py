@@ -29,7 +29,7 @@ if count != 1:
 s = s[:start] + block + s[end:]
 write(screen, s)
 
-# 2) Persistent per-player range mode. Mode 3 preserves the existing 1024-block behavior.
+# 2) Persistent per-player range mode. Mode 0 is the agreed 1024-block default.
 range_storage = server / "MfaRangeStorage.java"
 write(range_storage, """package dev.arkadievka.musicforall.server;
 
@@ -45,7 +45,7 @@ public final class MfaRangeStorage {
 
     public static int getMode(ServerPlayer player) {
         CompoundTag persistent = player.getPersistentData();
-        if (!persistent.contains(ROOT, CompoundTag.TAG_COMPOUND)) return 3;
+        if (!persistent.contains(ROOT, CompoundTag.TAG_COMPOUND)) return 0;
         int mode = persistent.getCompound(ROOT).getInt(MODE);
         return mode >= 0 && mode < RANGES.length ? mode : 0;
     }
