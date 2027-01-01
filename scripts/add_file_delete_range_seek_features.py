@@ -23,7 +23,7 @@ end = s.find("clearHistoryBtn.visible", start)
 if end < 0:
     raise SystemExit("History clear button visibility marker not found")
 block = s[start:end]
-block, count = re.subn(r"\.bounds\([^)]*\)", ".bounds(x0 + 246, y0 + 150, 136, 22)", block, count=1)
+block, count = re.subn(r"\.bounds\([^)]*\)", ".bounds(x0 + 246, y0 + 164, 136, 22)", block, count=1)
 if count != 1:
     raise SystemExit("Could not safely update History clear button bounds")
 s = s[:start] + block + s[end:]
@@ -522,7 +522,7 @@ if "deleteBtn = addRenderableWidget" not in s:
                 .bounds(x0 + 246, y0 + 238, 104, 22).build());
         deleteBtn.visible = false;
 
-        seekSlider = addRenderableWidget(new SeekSlider(x0 + 8, y0 + 238, 232, 22));
+        seekSlider = addRenderableWidget(new SeekSlider(x0 + 246, y0 + 238, 104, 22));
         seekSlider.visible = false;
         MfaNet.CHANNEL.sendToServer(new PlaybackStateRequestPacket());
 """
@@ -771,3 +771,6 @@ for filename in ("README.md", "BUILD_STATUS.md"):
             write(path, content)
 
 print("Applied safe file deletion, five range modes, real IAM seek and History button layout fix")
+
+# Final compact playback layout: seek slider sits beside the right-side controls.
+# Keep the History clear action below Refresh and above Secret Slot.
