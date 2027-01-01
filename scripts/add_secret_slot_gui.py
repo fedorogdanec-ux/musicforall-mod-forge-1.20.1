@@ -80,7 +80,6 @@ if "secretBtn = addRenderableWidget" not in s:
 if 'Нажми «Секретный слот»' not in s:
     s = s.replace('g.drawString(this.font, "Громкость:", x0 + 214, y0 + 72, 0xA0A0A0, false);',
                   'g.drawString(this.font, "Громкость:", x0 + 214, y0 + 72, 0xA0A0A0, false);\n'
-                  '        if (tab != 2) g.drawString(this.font, "Спрятать / вернуть бумбокс", x0 + 8, y0 + 218, 0xA0A0A0, false);')
 screen.write_text(s, encoding="utf-8")
 
 for filename in ("README.md", "BUILD_STATUS.md"):
