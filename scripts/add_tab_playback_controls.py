@@ -54,14 +54,26 @@ if "public static void togglePause(ServerPlayer player)" not in p:
             if (player != null) player.sendSystemMessage(Component.literal("§c[MFA] Недостаточно прав"));
             return;
         }
-        MfaRinger ringer = SESSIONS.get(player.serverLevel().dimension().toString());
-        if (ringer == null || !ringer.exists()) {
-            player.sendSystemMessage(Component.literal("§e[MFA] Сейчас нечего ставить на паузу"));
+        UUID ringerId = UUID.nameUUIDFromBytes(
+                ("MusicForAll-IAM-Boombox-" + player.getUUID()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        dev.felnull.imp.server.music.ringer.IMusicRinger iamRinger =
+                MusicRingManager.getInstance().getRinger(ringerId);
+        if (iamRinger != null && iamRinger.exists()) {
+            boolean next = !iamRinger.isRingerPlaying();
+            iamRinger.setRingerPlaying(next);
+            player.sendSystemMessage(Component.literal(next
+                    ? "§a[MFA] Воспроизведение продолжено" : "§e[MFA] Пауза"));
             return;
         }
-        boolean next = !ringer.isRingerPlaying();
-        ringer.setRingerPlaying(next);
-        player.sendSystemMessage(Component.literal(next ? "§a[MFA] Воспроизведение продолжено" : "§e[MFA] Пауза"));
+        MfaRinger legacy = SESSIONS.get(player.serverLevel().dimension().toString());
+        if (legacy != null && legacy.exists()) {
+            boolean next = !legacy.isRingerPlaying();
+            legacy.setRingerPlaying(next);
+            player.sendSystemMessage(Component.literal(next
+                    ? "§a[MFA] Воспроизведение продолжено" : "§e[MFA] Пауза"));
+            return;
+        }
+        player.sendSystemMessage(Component.literal("§e[MFA] Сейчас нечего ставить на паузу"));
     }
 
 """
@@ -110,9 +122,9 @@ if "pauseToggleBtn = addRenderableWidget" not in s:
     addition = """
         
         pauseToggleBtn = addRenderableWidget(Button.builder(
-                Component.literal(MfaClient.playbackPlaying ? "Ⅱ Пауза" : "▶ Продолжить"),
+                Component.literal(MfaClient.playbackPlaying ? "Ⅱ" : "▶"),
                 b -> MfaNet.CHANNEL.sendToServer(new PauseTogglePacket()))
-                .bounds(x0 + 214, y0 + 198, 120, 20).build());
+                .bounds(x0 + 356, y0 + 238, 26, 22).build());
         pauseToggleBtn.visible = (tab != 2);
 """
     s = s[:end] + addition + s[end:]
