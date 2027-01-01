@@ -522,7 +522,7 @@ if "deleteBtn = addRenderableWidget" not in s:
                 .bounds(x0 + 246, y0 + 238, 104, 22).build());
         deleteBtn.visible = false;
 
-        seekSlider = addRenderableWidget(new SeekSlider(x0 + 246, y0 + 238, 104, 22));
+        seekSlider = addRenderableWidget(new SeekSlider(x0 + 8, y0 + 238, 232, 22));
         seekSlider.visible = false;
         MfaNet.CHANNEL.sendToServer(new PlaybackStateRequestPacket());
 """
