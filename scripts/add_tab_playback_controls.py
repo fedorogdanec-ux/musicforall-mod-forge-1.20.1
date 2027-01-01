@@ -135,7 +135,7 @@ if "pauseToggleBtn.visible = tab != 2;" not in s[s.find("public void render"):]:
     replacement = """        if (pauseToggleBtn != null) {
             pauseToggleBtn.visible = tab != 2;
             pauseToggleBtn.setMessage(Component.literal(
-                    MfaClient.playbackPlaying ? "Ⅱ Пауза" : "▶ Продолжить"));
+                    MfaClient.playbackPlaying ? "Ⅱ" : "▶"));
         }
         super.render(g, mx, my, pt);"""
     if anchor not in s:
