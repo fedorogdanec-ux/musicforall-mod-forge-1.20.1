@@ -76,10 +76,6 @@ if "secretBtn = addRenderableWidget" not in s:
         raise SystemExit("MfaScreen upload button marker missing")
     s = s.replace(marker, addition)
 
-# Explain the control in the screen itself, without adding another overlapping widget.
-if 'Нажми «Секретный слот»' not in s:
-    s = s.replace('g.drawString(this.font, "Громкость:", x0 + 214, y0 + 72, 0xA0A0A0, false);',
-                  'g.drawString(this.font, "Громкость:", x0 + 214, y0 + 72, 0xA0A0A0, false);\n'
 screen.write_text(s, encoding="utf-8")
 
 for filename in ("README.md", "BUILD_STATUS.md"):
