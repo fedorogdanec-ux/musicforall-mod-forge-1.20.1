@@ -124,7 +124,7 @@ if "pauseToggleBtn = addRenderableWidget" not in s:
         pauseToggleBtn = addRenderableWidget(Button.builder(
                 Component.literal(MfaClient.playbackPlaying ? "Ⅱ" : "▶"),
                 b -> MfaNet.CHANNEL.sendToServer(new PauseTogglePacket()))
-                .bounds(x0 + 356, y0 + 238, 26, 22).build());
+                .bounds(x0 + 246, y0 + 238, 26, 22).build());
         pauseToggleBtn.visible = (tab != 2);
 """
     s = s[:end] + addition + s[end:]
