@@ -81,7 +81,7 @@ scrollbar_marker = """        public int getRowWidth() {
 scrollbar_patch = scrollbar_marker + """
         @Override
         public int getScrollbarPosition() {
-            return super.getScrollbarPosition() + 30;
+            return super.getScrollbarPosition() + 42;
         }
 """
 if scrollbar_marker not in s:
