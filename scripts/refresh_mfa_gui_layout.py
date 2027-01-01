@@ -81,7 +81,7 @@ scrollbar_marker = """        public int getRowWidth() {
 scrollbar_patch = scrollbar_marker + """
         @Override
         public int getScrollbarPosition() {
-            return super.getScrollbarPosition() + 24;
+            return super.getScrollbarPosition() + 30;
         }
 """
 if scrollbar_marker not in s:
@@ -217,7 +217,6 @@ if old_refresh in ps:
     ps = ps.replace(old_refresh, new_refresh, 1)
 elif new_refresh not in ps:
     raise SystemExit("Refresh button handler marker missing")
-
 old_play = """        } else {
             playlistSel = e.playlistUuid;
             rebuild();
