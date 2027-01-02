@@ -1,48 +1,147 @@
+# Release 2.0.0 rebuild from the tested #159 source pipeline.
 name: Build Music For All
-
 on:
   workflow_dispatch:
   push:
-    branches: [ main, master ]
-
+    branches: [ release-2.0.0-rebuild ]
 permissions:
   contents: read
-
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
-      - name: Extract project
+      - name: Extract v11 baseline and apply #159 patches
         run: |
-          echo "=== ZIP FILE ==="
-          ls -lh musicforall_sources_v12.zip
-          sha256sum musicforall_sources_v12.zip
-          unzip -q musicforall_sources_v12.zip -d extracted
-          echo "=== MFA SCREEN SOURCE ==="
-          find extracted -name MfaScreen.java -exec grep -nE 'class MfaList|class Entry|updateNarration' {} \;
-
+          echo "=== V11 SOURCE ZIP ==="
+          ls -lh musicforall_sources_v11.zip
+          sha256sum musicforall_sources_v11.zip
+          unzip -q musicforall_sources_v11.zip -d extracted
+          python3 scripts/apply_playback_diagnostics.py
+          python3 scripts/add_server_ring_telemetry.py
+          python3 scripts/add_iam_boombox_experiment.py
+          python3 scripts/add_secret_slot_storage.py
+          python3 scripts/add_secret_slot_ringer.py
+          python3 scripts/add_secret_slot_command.py
+          python3 scripts/add_secret_slot_iam_bridge.py
+          python3 scripts/add_gui_boombox_playback.py
+          python3 scripts/add_secret_slot_gui.py
+          python3 scripts/refresh_mfa_gui_layout.py
+          python3 scripts/quiet_mfa_logging.py
+          python3 scripts/add_mfa_long_range_ringer.py
+          python3 scripts/polish_mfa_history_and_background.py
+          python3 scripts/sync_history_after_play.py
+          python3 scripts/add_history_clear_and_quiet_http_startup.py
+          python3 scripts/add_file_delete_range_seek_features.py
+          python3 scripts/fix_mp3_duration_frame_count.py
+          python3 scripts/fix_mfa_http_range_requests.py
+          python3 scripts/add_tab_playback_controls.py
+      - name: Widen vertical scrollbar hitbox without moving its visuals
+        working-directory: extracted/mfa_work
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("src/main/java/dev/arkadievka/musicforall/client/MfaScreen.java")
+          s = p.read_text(encoding="utf-8")
+          marker = """        public int getScrollbarPosition() {
+            return super.getScrollbarPosition() + 42;
+        }
+          """
+          patch = marker + """
+          @Override
+          public boolean mouseClicked(double mouseX, double mouseY, int button) {
+              int barX = this.getScrollbarPosition();
+              // Expand the clickable strip to 16 px while keeping the drawn bar unchanged.
+              if (mouseX >= barX - 5 && mouseX <= barX + 11) {
+                  return super.mouseClicked(barX + 2, mouseY, button);
+              }
+              return super.mouseClicked(mouseX, mouseY, button);
+          }
+          """
+          if "public boolean mouseClicked(double mouseX, double mouseY, int button)" not in s:
+              if marker not in s:
+                  raise SystemExit("Expected scrollbar override marker not found")
+              s = s.replace(marker, patch, 1)
+              p.write_text(s, encoding="utf-8")
+          print("Scrollbar hitbox widened to 16 px; visual scrollbar position unchanged")
+          PY
+      - name: Set release metadata
+        working-directory: extracted/mfa_work
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          toml = Path("src/main/resources/META-INF/mods.toml")
+          text = toml.read_text(encoding="utf-8")
+          old = 'version="1.0.0"'
+          if old not in text:
+              raise SystemExit("Expected mod version marker not found")
+          toml.write_text(text.replace(old, 'version="2.0.0"', 1), encoding="utf-8")
+          build = Path("build.gradle")
+          gradle = build.read_text(encoding="utf-8")
+          old_gradle = "version = '1.0.0'"
+          if old_gradle not in gradle:
+              raise SystemExit("Expected Gradle version marker not found")
+          gradle = gradle.replace(old_gradle, "version = '2.0.0'", 1)
+          build.write_text(gradle, encoding="utf-8")
+          Path("src/main/resources/pack.mcmeta").write_text(
+              json.dumps({"pack": {"description": "Music For All resources", "pack_format": 15}}, indent=2) + "\n",
+              encoding="utf-8"
+          )
+          print("Prepared mod and Gradle artifact version 2.0.0, plus pack.mcmeta format 15")
+          PY
+      - name: Pin Forge ModLauncher dependency
+        working-directory: extracted/mfa_work
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('build.gradle')
+          s = p.read_text(encoding='utf-8')
+          marker = "\nconfigurations.configureEach {\n    resolutionStrategy.force 'cpw.mods:modlauncher:10.0.9'\n}\n"
+          if 'resolutionStrategy.force' not in s:
+              p.write_text(s + marker, encoding='utf-8')
+          print('Pinned ModLauncher to Forge 1.20.1 compatible 10.0.9')
+          PY
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.8'
-
       - name: Build mod
         working-directory: extracted/mfa_work
-        run: gradle --no-daemon build
-
+        run: gradle --no-daemon clean build
+      - name: Verify built JAR metadata and archive
+        working-directory: extracted/mfa_work
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          import json
+          jars = list(Path("build/libs").glob("*.jar"))
+          if len(jars) != 1:
+              raise SystemExit(f"Expected exactly one JAR, found {len(jars)}")
+          if "2.0.0" not in jars[0].name:
+              raise SystemExit(f"JAR filename does not contain 2.0.0: {jars[0].name}")
+          with ZipFile(jars[0]) as z:
+              bad = z.testzip()
+              if bad:
+                  raise SystemExit(f"Corrupt JAR entry: {bad}")
+              mods = z.read("META-INF/mods.toml").decode("utf-8")
+              if 'version="2.0.0"' not in mods:
+                  raise SystemExit("JAR does not declare version 2.0.0")
+              pack = json.loads(z.read("pack.mcmeta"))
+              if pack["pack"]["pack_format"] != 15:
+                  raise SystemExit("Unexpected resource pack format")
+          print(f"Verified {jars[0]} ({jars[0].stat().st_size} bytes)")
+          PY
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
-          name: musicforall-1.20.1
+          name: musicforall-2.0.0-rebuild-candidate
           path: extracted/mfa_work/build/libs/*.jar
           if-no-files-found: error
