@@ -3,7 +3,7 @@ name: Build Music For All
 on:
   workflow_dispatch:
   push:
-    branches: [ release-2.0.0-rebuild ]
+    branches: [ main, release-2.0.0-rebuild ]
 permissions:
   contents: read
 jobs:
