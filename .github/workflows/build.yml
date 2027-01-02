@@ -55,6 +55,18 @@ jobs:
           )
           print("Prepared mods.toml version 2.0.0 and pack.mcmeta format 15")
           PY
+      - name: Pin Forge ModLauncher dependency
+        working-directory: extracted/mfa_work
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('build.gradle')
+          s = p.read_text(encoding='utf-8')
+          marker = "\nconfigurations.configureEach {\n    resolutionStrategy.force 'cpw.mods:modlauncher:10.0.9'\n}\n"
+          if 'resolutionStrategy.force' not in s:
+              p.write_text(s + marker, encoding='utf-8')
+          print('Pinned ModLauncher to Forge 1.20.1 compatible 10.0.9')
+          PY
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
