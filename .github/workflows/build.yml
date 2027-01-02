@@ -1,9 +1,9 @@
-# Feature batch build — 1k–16k modes, visible glass guard at 8k and guarded 16k confirmation.
-name: Build Music For All - Feature Batch
+# Release 2.0.0 rebuild from the tested #159 source pipeline.
+name: Build Music For All 2.0.0 RC
 on:
   workflow_dispatch:
   push:
-    branches: [ mfa-playback-diagnostics, mfa-gui-refresh-107, mfa-feature-batch-125 ]
+    branches: [ release-2.0.0-rebuild ]
 
 permissions:
   contents: read
@@ -14,7 +14,7 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-      - name: Extract v11 baseline and apply patches
+      - name: Extract v11 baseline and apply #159 patches
         run: |
           echo "=== V11 SOURCE ZIP ==="
           ls -lh musicforall_sources_v11.zip
@@ -39,6 +39,24 @@ jobs:
           python3 scripts/fix_mp3_duration_frame_count.py
           python3 scripts/fix_mfa_http_range_requests.py
           python3 scripts/add_tab_playback_controls.py
+      - name: Set release metadata
+        working-directory: extracted/mfa_work
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          toml = Path("src/main/resources/META-INF/mods.toml")
+          text = toml.read_text(encoding="utf-8")
+          old = 'version="1.0.0"'
+          if old not in text:
+              raise SystemExit("Expected mod version marker not found")
+          toml.write_text(text.replace(old, 'version="2.0.0"', 1), encoding="utf-8")
+          Path("src/main/resources/pack.mcmeta").write_text(
+              json.dumps({"pack": {"description": "Music For All resources", "pack_format": 15}}, indent=2) + "\\n",
+              encoding="utf-8"
+          )
+          print("Prepared mods.toml version 2.0.0 and pack.mcmeta format 15")
+          PY
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
@@ -50,10 +68,32 @@ jobs:
           gradle-version: '8.8'
       - name: Build mod
         working-directory: extracted/mfa_work
-        run: gradle --no-daemon build
+        run: gradle --no-daemon clean build
+      - name: Verify built JAR metadata and archive
+        working-directory: extracted/mfa_work
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          import json
+          jars = list(Path("build/libs").glob("*.jar"))
+          if len(jars) != 1:
+              raise SystemExit(f"Expected exactly one JAR, found {len(jars)}")
+          with ZipFile(jars[0]) as z:
+              bad = z.testzip()
+              if bad:
+                  raise SystemExit(f"Corrupt JAR entry: {bad}")
+              mods = z.read("META-INF/mods.toml").decode("utf-8")
+              if 'version="2.0.0"' not in mods:
+                  raise SystemExit("JAR does not declare version 2.0.0")
+              pack = json.loads(z.read("pack.mcmeta"))
+              if pack["pack"]["pack_format"] != 15:
+                  raise SystemExit("Unexpected resource pack format")
+          print(f"Verified {jars[0]} ({jars[0].stat().st_size} bytes)")
+          PY
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
-          name: musicforall-history-refresh-fix
+          name: musicforall-2.0.0-rebuild-candidate
           path: extracted/mfa_work/build/libs/*.jar
           if-no-files-found: error
