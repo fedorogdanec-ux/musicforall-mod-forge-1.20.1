@@ -1,5 +1,5 @@
 # Release 2.0.0 rebuild from the tested #159 source pipeline.
-name: Build Music For All 2.0.0 RC
+name: Build Music For All
 on:
   workflow_dispatch:
   push:
