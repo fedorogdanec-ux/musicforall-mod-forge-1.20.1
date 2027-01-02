@@ -5,7 +5,7 @@ on:
   push:
     branches: [ release-2.0.0-rebuild ]
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -110,9 +110,26 @@ jobs:
                   raise SystemExit("Unexpected resource pack format")
           print(f"Verified {jars[0]} ({jars[0].stat().st_size} bytes)")
           PY
-      - name: Upload JAR
+      - name: Upload JAR artifact
         uses: actions/upload-artifact@v4
         with:
-          name: musicforall-2.0.0-rebuild-candidate
+          name: musicforall-2.0.0-release
           path: extracted/mfa_work/build/libs/*.jar
           if-no-files-found: error
+      - name: Put release JAR into main branch
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: main-repo
+      - name: Commit release JAR to main
+        run: |
+          cp extracted/mfa_work/build/libs/*.jar main-repo/musicforall-1.20.1-2.0.0.jar
+          git -C main-repo config user.name "github-actions[bot]"
+          git -C main-repo config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C main-repo add musicforall-1.20.1-2.0.0.jar
+          if git -C main-repo diff --cached --quiet; then
+            echo "The same release JAR is already present on main."
+          else
+            git -C main-repo commit -m "Add Music For All 2.0.0 release JAR"
+            git -C main-repo push origin HEAD:main
+          fi
