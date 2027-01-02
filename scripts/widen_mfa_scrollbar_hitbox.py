@@ -25,7 +25,7 @@ over_method = """
         public boolean isMouseOver(double mouseX, double mouseY) {
             int barX = this.getScrollbarPosition();
             boolean overExpandedScrollbar = mouseX >= barX - 5 && mouseX <= barX + 11
-                    && mouseY >= this.getY() && mouseY <= this.getY() + this.getHeight();
+                    && mouseY >= this.y0 && mouseY <= this.y0 + (this.y1 - this.y0);
             return super.isMouseOver(mouseX, mouseY) || overExpandedScrollbar;
         }
 """
