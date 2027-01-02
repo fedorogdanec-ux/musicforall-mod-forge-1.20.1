@@ -37,6 +37,35 @@ jobs:
           python3 scripts/fix_mp3_duration_frame_count.py
           python3 scripts/fix_mfa_http_range_requests.py
           python3 scripts/add_tab_playback_controls.py
+      - name: Widen vertical scrollbar hitbox without moving its visuals
+        working-directory: extracted/mfa_work
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("src/main/java/dev/arkadievka/musicforall/client/MfaScreen.java")
+          s = p.read_text(encoding="utf-8")
+          marker = """        public int getScrollbarPosition() {
+            return super.getScrollbarPosition() + 42;
+        }
+          """
+          patch = marker + """
+          @Override
+          public boolean mouseClicked(double mouseX, double mouseY, int button) {
+              int barX = this.getScrollbarPosition();
+              // Expand the clickable strip to 16 px while keeping the drawn bar unchanged.
+              if (mouseX >= barX - 5 && mouseX <= barX + 11) {
+                  return super.mouseClicked(barX + 2, mouseY, button);
+              }
+              return super.mouseClicked(mouseX, mouseY, button);
+          }
+          """
+          if "public boolean mouseClicked(double mouseX, double mouseY, int button)" not in s:
+              if marker not in s:
+                  raise SystemExit("Expected scrollbar override marker not found")
+              s = s.replace(marker, patch, 1)
+              p.write_text(s, encoding="utf-8")
+          print("Scrollbar hitbox widened to 16 px; visual scrollbar position unchanged")
+          PY
       - name: Set release metadata
         working-directory: extracted/mfa_work
         run: |
@@ -49,11 +78,18 @@ jobs:
           if old not in text:
               raise SystemExit("Expected mod version marker not found")
           toml.write_text(text.replace(old, 'version="2.0.0"', 1), encoding="utf-8")
+          build = Path("build.gradle")
+          gradle = build.read_text(encoding="utf-8")
+          import re
+          gradle, count = re.subn(r'(?m)^version\s*=\s*[\'"][^\'"]+[\'"]', "version = '2.0.0'", gradle, count=1)
+          if count != 1:
+              raise SystemExit("Could not update Gradle project version")
+          build.write_text(gradle, encoding="utf-8")
           Path("src/main/resources/pack.mcmeta").write_text(
               json.dumps({"pack": {"description": "Music For All resources", "pack_format": 15}}, indent=2) + "\n",
               encoding="utf-8"
           )
-          print("Prepared mods.toml version 2.0.0 and pack.mcmeta format 15")
+          print("Prepared mod and Gradle artifact version 2.0.0, plus pack.mcmeta format 15")
           PY
       - name: Pin Forge ModLauncher dependency
         working-directory: extracted/mfa_work
@@ -89,6 +125,8 @@ jobs:
           jars = list(Path("build/libs").glob("*.jar"))
           if len(jars) != 1:
               raise SystemExit(f"Expected exactly one JAR, found {len(jars)}")
+          if "2.0.0" not in jars[0].name:
+              raise SystemExit(f"JAR filename does not contain 2.0.0: {jars[0].name}")
           with ZipFile(jars[0]) as z:
               bad = z.testzip()
               if bad:
