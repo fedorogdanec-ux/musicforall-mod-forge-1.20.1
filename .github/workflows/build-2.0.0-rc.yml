@@ -3,7 +3,7 @@ name: Build Music For All 2.0.0 RC
 on:
   workflow_dispatch:
   push:
-    branches: [ release-2.0.0-rebuild ]
+    branches: [ main, release-2.0.0-rebuild ]
 permissions:
   contents: read
 jobs:
@@ -71,7 +71,7 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          import json
+          import json, re
           toml = Path("src/main/resources/META-INF/mods.toml")
           text = toml.read_text(encoding="utf-8")
           old = 'version="1.0.0"'
@@ -80,8 +80,7 @@ jobs:
           toml.write_text(text.replace(old, 'version="2.0.0"', 1), encoding="utf-8")
           build = Path("build.gradle")
           gradle = build.read_text(encoding="utf-8")
-          import re
-          gradle, count = re.subn(r'(?m)^version\s*=\s*[\'"][^\'"]+[\'"]', "version = '2.0.0'", gradle, count=1)
+          gradle, count = re.subn(r"(?m)^version\s*=\s*['\"][^'\"]+['\"]", "version = '2.0.0'", gradle, count=1)
           if count != 1:
               raise SystemExit("Could not update Gradle project version")
           build.write_text(gradle, encoding="utf-8")
