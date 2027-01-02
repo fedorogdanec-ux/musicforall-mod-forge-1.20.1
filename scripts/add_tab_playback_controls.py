@@ -145,3 +145,5 @@ if "pauseToggleBtn.visible = tab != 2;" not in s[s.find("public void render"):]:
 write(screen, s)
 
 print("Added a pause/resume toggle to Files, Playlists and History; Upload remains unchanged.")
+
+# Rebuild trigger: keep source pipeline synchronized with release workflow metadata.
