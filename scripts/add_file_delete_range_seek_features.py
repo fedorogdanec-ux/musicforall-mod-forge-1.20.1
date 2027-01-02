@@ -519,7 +519,7 @@ if "deleteBtn = addRenderableWidget" not in s:
     anchor = "        clearHistoryBtn.visible = (tab == 3);"
     addition = anchor + """
         deleteBtn = addRenderableWidget(Button.builder(Component.literal("Удалить файл"), b -> deleteSelectedFile())
-                .bounds(x0 + 246, y0 + 238, 104, 22).build());
+                .bounds(x0 + 274, y0 + 238, 104, 22).build());
         deleteBtn.visible = false;
 
         seekSlider = addRenderableWidget(new SeekSlider(x0 + 8, y0 + 238, 232, 22));
