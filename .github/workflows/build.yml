@@ -80,10 +80,10 @@ jobs:
           toml.write_text(text.replace(old, 'version="2.0.0"', 1), encoding="utf-8")
           build = Path("build.gradle")
           gradle = build.read_text(encoding="utf-8")
-          import re
-          gradle, count = re.subn(r'(?m)^version\s*=\s*[\'"][^\'"]+[\'"]', "version = '2.0.0'", gradle, count=1)
-          if count != 1:
-              raise SystemExit("Could not update Gradle project version")
+          old_gradle = "version = '1.0.0'"
+          if old_gradle not in gradle:
+              raise SystemExit("Expected Gradle version marker not found")
+          gradle = gradle.replace(old_gradle, "version = '2.0.0'", 1)
           build.write_text(gradle, encoding="utf-8")
           Path("src/main/resources/pack.mcmeta").write_text(
               json.dumps({"pack": {"description": "Music For All resources", "pack_format": 15}}, indent=2) + "\n",
